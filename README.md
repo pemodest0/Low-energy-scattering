@@ -41,8 +41,8 @@ give it the beam parameters and it returns the lattice period, the axial
 frequency from the exact band structure (and how far the usual harmonic formula
 is off), the three trap frequencies with the resulting cloud shape, whether the
 gas is actually two-dimensional, and the effective in-plane interaction. It is
-self-contained — `numpy`, `scipy`, `matplotlib`, nothing else — and only one
-cell needs editing.
+self-contained — `numpy`, `scipy`, `matplotlib` and the `accordion.py` next to
+it — and only one cell needs editing.
 
 It also says which resonance to look for when calibrating the lattice depth by
 amplitude modulation, and why that peak is not the trap frequency: modulating
@@ -71,6 +71,9 @@ notebooks/2_two_body/        the two-body laboratory
     two_body_scattering.ipynb
 
 harmonic_trap/
+    accordion.py             lattice, exact bands, two-dimensionality test,
+                             Gaussian beam carried lens by lens (ABCD)
+    test_accordion.py        8 checks against Mathieu values and closed forms
     accordion.ipynb          accordion lattice design: period, frequencies,
                              cloud shape, two-dimensionality, interaction
 
@@ -87,6 +90,7 @@ pip install -r requirements.txt
 jupyter lab notebooks/2_two_body/two_body_scattering.ipynb   # about 2 min, Run All
 python notebooks/2_two_body/test_lab.py                      # the checks
 jupyter lab harmonic_trap/accordion.ipynb                       # seconds, Run All
+python harmonic_trap/test_accordion.py                       # its checks
 ```
 
 ## How it is verified
