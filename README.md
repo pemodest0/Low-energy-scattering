@@ -70,6 +70,12 @@ notebooks/2_two_body/        the two-body laboratory
     test_lab.py              18 checks against closed forms and published tables
     two_body_scattering.ipynb
 
+notebooks/3_three_body/      Efimov trimers at unitarity, zero range
+    three_body_solver.ipynb  the solver and every benchmark of Sec. 6 of
+                             Lucas Madeira's three-body notes
+    three_body.ipynb         the same solver built step by step, with the
+                             derivation from the Schrodinger equation
+
 harmonic_trap/
     accordion.py             lattice, exact bands, two-dimensionality test,
                              Gaussian beam carried lens by lens (ABCD)
@@ -91,6 +97,7 @@ jupyter lab notebooks/2_two_body/two_body_scattering.ipynb   # about 2 min, Run 
 python notebooks/2_two_body/test_lab.py                      # the checks
 jupyter lab harmonic_trap/accordion.ipynb                       # seconds, Run All
 python harmonic_trap/test_accordion.py                       # its checks
+jupyter lab notebooks/3_three_body/three_body_solver.ipynb   # about 1 min, Run All
 ```
 
 ## How it is verified
