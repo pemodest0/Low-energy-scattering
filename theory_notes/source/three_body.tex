@@ -1,363 +1,108 @@
 % ======================================================================
-% Part II: three bodies. Input from Theory_and_Implementation.tex.
-% The code is notebooks/3_three_body/: stm.py (the solver), test_notes.py (every statement of the
-% notes), and three notebooks that run everything in this part.
-% ======================================================================
-\part{Three bodies}
-\label{part:three}
+\section{Three bodies: Efimov trimers}
+\label{sec:three}
 
-% ----------------------------------------------------------------------
-\section{What changes with a third particle}
-\label{sec:3b-question}
-
-Part~I asked what two particles at low energy remember of their potential, and the answer was two
-numbers, $a$ and $r_0$. With three identical bosons the same question has a surprising answer. Take the
-two-body interaction to the extreme of universality: zero range and infinite scattering length, so that
-the pair has no length scale at all. The three-body problem then has infinitely many bound states, the
-Efimov trimers, with binding energies in a fixed geometric ratio,
+With two particles, low energy erases the potential down to $a$ and $r_0$. With three identical bosons the
+same limit does something stranger. Take zero range and $1/a = 0$, so the pair has no length scale at all:
+the three-body problem then has infinitely many bound states, the Efimov trimers, with binding energies in
+a fixed ratio
 \begin{equation}
-  \frac{B_n}{B_{n+1}} = \lambda_0^2 = e^{2\pi/s_0} \simeq 515.035,
-  \qquad s_0 \simeq 1.00624,
-  \label{eq:3b-tower}
+  B_n/B_{n+1} = e^{2\pi/s_0} \simeq 515.035, \qquad s_0 \simeq 1.00624,
+  \label{eq:tower}
 \end{equation}
-and the two-body physics alone does not fix where the tower sits. One three-body number has to be given.
+and nothing in the two-body physics says where the tower sits. This section implements and tests the
+solver of L.~Madeira's notes~\cite{madeira3b}; equation numbers in parentheses, like (3.53), are theirs.
 
-All of this part follows L.~Madeira's notes~\cite{madeira3b}, which derive the equation, build the
-numerical method and list the benchmarks a solver must pass. Equation numbers written as ``(3.53)'' are
-those of the notes. What is added here is the implementation, every benchmark rerun and checked, and six
-steps beyond the notes, each against a published result. The derivation is not repeated; its key lines are
-in \texttt{1\_solver.ipynb}, next to the code that uses them.
+\subsection{Why a three-body number is needed}
 
-The chain of the derivation is short to state. Remove the center of mass with Jacobi coordinates; replace
-the interaction by the Bethe--Peierls condition, $\Psi \to A(\boldsymbol\rho)(1/r - 1/a)$ when two particles
-meet (1.26); split the wavefunction into one Faddeev component per pair (2.5). The contact condition then
-turns the three-body Schrödinger equation into an integral equation for one function of one variable,
-the spectator amplitude $\chi(p)$: the Skorniakov--Ter-Martirosian equation (2.49). At momenta far above
-the binding scale it has no scale, and its solutions oscillate as $\chi \sim p^{-2}\sin(s_0\ln p + \delta)$
-(3.47). The frequency $s_0$ comes from the two-body physics; the phase $\delta$ does not. That missing phase
-is the three-body number, and it is the reason for everything numerical below.
-
-% ----------------------------------------------------------------------
-\section{The equation the code solves, and every symbol}
-\label{sec:3b-equation}
-
-To supply the phase, the integral is cut at $\Lambda$ and a constant three-body term is added to the
-kernel (3.53)--(3.54):
+Remove the center of mass, replace the interaction by the condition $\Psi \to A(\boldsymbol\rho)(1/r - 1/a)$ when
+two particles meet, and split $\Psi$ into one piece per pair. The contact condition turns the Schrödinger
+equation into an integral equation for one function of one momentum, the spectator amplitude $\chi(p)$
+(the Skorniakov--Ter-Martirosian equation, 2.49). At momenta far above the binding scale it has no scale,
+and its solutions oscillate,
 \begin{equation}
-  \underbrace{\sqrt{\tfrac34 p^2 + \kappa^2}}_{D_B(p)}\;\chi(p)
-  = \frac4\pi\int_0^\Lambda dq\,q^2
-    \Big[K_{\rm ex}(p,q,B) + \frac{H(\Lambda)}{\Lambda^2}\Big]\chi(q),
-  \qquad
-  K_{\rm ex} = \frac{1}{2pq}\ln\frac{p^2+pq+q^2+\kappa^2}{p^2-pq+q^2+\kappa^2},
-  \label{eq:3b-stm}
+  \chi(p) \sim \frac{1}{p^2}\sin\!\big(s_0\ln p + \delta\big).
 \end{equation}
-in units $\hbar = m = 1$, with $B = \kappa^2$. $H$ is fitted so that one chosen trimer, the reference
-$B_* = \kappa_*^2$, is a solution, and is then held fixed while the other states are found. Every time the
-cutoff or the grid changes, $H$ is fitted again to the same $B_*$. That is the whole renormalization
-procedure (Fig.~4 of the notes): the reference is an input, everything else is a prediction.
+The frequency $s_0$ comes from the two-body physics; the phase $\delta$ does not, and normalization cannot fix
+it because it moves the nodes instead of rescaling the function. Shifting $\ln p$ by $\pi/s_0$ only flips the
+sign, which is the origin of the factor $\lambda_0 = e^{\pi/s_0} \simeq 22.69$ between neighbouring trimers.
+Numerically the phase is supplied by cutting the integral at $\Lambda$ and adding a constant three-body term
+(3.53):
+\begin{equation}
+  \sqrt{\tfrac34 p^2 + \kappa^2}\;\chi(p)
+  = \frac4\pi\int_0^\Lambda dq\,q^2\Big[K_{\rm ex}(p,q,B) + \frac{H(\Lambda)}{\Lambda^2}\Big]\chi(q),
+  \qquad B = \kappa^2 \ (\hbar = m = 1).
+\end{equation}
+$H$ is fixed by demanding that one trimer, the reference $B_*$, be a solution; every other energy is then a
+prediction. Whenever $\Lambda$ changes, $H$ is refitted to the same $B_*$: that is the renormalization.
 
-\begin{center}
-\small
-\begin{tabular}{@{}lp{11.2cm}@{}}
-\toprule
-symbol & meaning \\
-\midrule
-$p$, $q$ & spectator wave numbers: of the third particle relative to the pair \\
-$B$, $\kappa$ & trial binding energy and wave number, $B = \hbar^2\kappa^2/m$ \\
-$\kappa_*$, $B_*$ & the reference trimer; the unit of momentum and of energy in the code \\
-$D_B(p)$ & inverse pair propagator at unitarity; the $3/4$ is the reduced mass $2m/3$ of particle against pair \\
-$K_{\rm ex}$ & exchange kernel: the angular average of free propagation from one pair partition to another \\
-$\Lambda$ & cutoff: a regulator, not the inverse range of any real potential \\
-$H(\Lambda)$ & three-body coupling, dimensionless; carries the phase $\delta$ \\
-$N$, $p_{\min}$ & number of quadrature nodes and the lower end of the momentum grid \\
-$p_i$, $w_i$ & Gauss--Legendre nodes uniform in $\ln p$ and their weights, Jacobian $p_i$ included (4.6) \\
-$v_i$ & $\sqrt{w_i p_i^2/D_i}$, the factor that makes the matrix symmetric (4.19) \\
-$S$ & the symmetric matrix $S_{ij} = \tfrac4\pi v_i[K_{\rm ex}(p_i,p_j) + H/\Lambda^2]v_j$ (4.21) \\
-$\lambda_j(B)$ & its eigenvalues; a bound state is $\lambda_j(B) = 1$ (4.30) \\
-$t$ & $\ln(\kappa/\kappa_*)$, the variable of the energy search (4.32) \\
-$s_0$, $\lambda_0$ & $1.006237825$ and $e^{\pi/s_0} = 22.694382595$, the scaling exponent and factor (3.39), (3.52) \\
-\bottomrule
-\end{tabular}
-\end{center}
+\subsection{From the equation to numbers}
 
-% ----------------------------------------------------------------------
-\section{From the equation to numbers: the code}
-\label{sec:3b-code}
+The code is \texttt{notebooks/3\_three\_body/stm.py}. The integral becomes a Gauss--Legendre sum on a grid
+uniform in $\ln p$, because neighbouring trimers live a factor 22.7 apart in momentum. The equation becomes a
+symmetric matrix $S(B)$, and a bound state is an eigenvalue equal to 1 (4.30). Because the three-body term
+does not depend on $p$ or $q$, it adds a rank-one matrix, and $H$ follows from one linear solve (4.45).
+Energies are then found by scanning $\ln\kappa$ and refining each crossing of 1. Two numerical limits matter
+and they are independent: the number of nodes $N$, and the lower end $p_{\min}$ of the grid, below which
+nothing is integrated. \texttt{test\_notes.py} recomputes every number printed in the notes, from $s_0$ to the
+benchmarks of their Sec.~6; all of them are reproduced to the last printed digit.
 
-The solver is one file, \texttt{stm.py} (listing in Appendix~\ref{app:3b-code}), with seven functions. Each
-does one thing of the notes' Sec.~5.1, and \texttt{1\_solver.ipynb} writes each one out by hand first,
-with its own checks, before the vectorized version is used.
+\subsection{What the benchmarks show}
 
-\texttt{grid(N, p\_min, cutoff)} maps the Gauss--Legendre rule onto $t = \ln p$ between $\ln p_{\min}$ and
-$\ln\Lambda$. Neighbouring trimers differ in momentum by $\lambda_0 \simeq 22.7$, so a grid uniform in $p$
-would spend all its points on the deepest state; in $\ln p$ every state gets the same resolution. Two
-approximations live here and they are independent: finitely many nodes, and the dropped interval
-$0 < q < p_{\min}$. More nodes improve the first and do nothing for the second, a distinction that decides
-the diagnosis of Sec.~\ref{sec:3b-bench}.
+At $\Lambda = 100\,\kappa_*$, with the reference fitted, the next two states come out at
+$B_1/B_* = 1.941416635\times10^{-3}$ and $B_2/B_* = 3.769484100\times10^{-6}$, both 0.0102\% below the tower,
+exactly Table~1 of the notes. The offset is the same for both, so $B_1/B_2 = 515.0351$ is universal to
+$2\times10^{-7}$ while $B_0/B_1 = 515.0878$ is not: the cutoff distorts the reference, the state with the largest
+momentum, and the shallow states keep their mutual ratio. Raising $\Lambda$ to $400\,\kappa_*$ brings $B_0/B_1$ to
+515.0370, the deviation falling by a factor 26: it is a regulator effect.
 
-\texttt{kernel(p, q, B)} evaluates $K_{\rm ex}$ with two branches. With $z = pq/A$, $A = p^2+q^2+\kappa^2$,
-the kernel is $\operatorname{atanh}(z)/(Az)$. For small $z$ the ratio inside the logarithm is close to 1 and
-rounding it destroys the digits that the division by $z$ then magnifies; the series
-$(1 + z^2/3 + z^4/5 + z^6/7)/A$ has no such problem and is used below $z = 10^{-3}$, where the first omitted
-term is $10^{-25}$ relative (4.52).
-
-\texttt{propagator(p, B, inv\_a, r\_e)} returns $D(p)$. At unitarity it is $D_B(p)$; the extra arguments are
-for Sec.~\ref{sec:3b-beyond} and are zero for everything the notes ask.
-
-\texttt{matrix} and \texttt{eigenvalues} build $S$ and return its whole ordered spectrum. The symmetric form
-is a similarity transformation of the plain discretization, $S = RMR^{-1}$ (4.23), so no eigenvalue changes,
-and a symmetric eigensolver can be used. The whole spectrum matters: following only the largest
-eigenvalue can miss states (Sec.~4.5).
-
-\texttt{calibrate} fits $H$ with one linear solve. At $B_*$ the matrix is $S_0 + cH\,vv^{\mathsf T}$ with
-$c = 4/(\pi\Lambda^2)$: the three-body term has rank one. Solving $(1 - S_0)x = v$ gives
-$H = \pi\Lambda^2/(4v^{\mathsf T}x)$, and then $S(H)x = x$ exactly (4.41)--(4.46). It returns $H$ and the
-distance of the nearest eigenvalue from 1, as an independent check of the solve.
-
-\texttt{bound\_states} scans $t$ from deep to shallow, follows every eigenvalue, and refines each crossing of
-1 with Brent's method. The notes use bisection; both locate the same root, and a bracket of width $\Delta t$
-gives a relative error of about $\Delta t$ in $B$ (6.4). For the benchmarks the width is $10^{-10}$, as in the notes,
-so energies are compared with a tolerance of $2\times10^{-10}$ relative where the notes print more digits than that.
-
-\texttt{universal} and \texttt{errors} return the tower (3.50) and the percent error of each state against
-it (6.1).
-
-% ----------------------------------------------------------------------
-\section{Every statement of the notes, checked}
-\label{sec:3b-ledger}
-
-\texttt{test\_notes.py} goes through the notes and recomputes every statement that can be checked: 72 of
-them, from the Green function of Sec.~2 to the convergence of $H(\Lambda)$ in Sec.~6.4. A printed number is
-compared to half a unit of its last digit, an energy also within the root precision above, and a
-statement of the form ``below a bound'' as such; for those the table shows our value and the bound. The
-analytic steps are checked numerically: the Green function by quadrature, the scaling integral $J(s)$ at a
-real $s$ and the condition (3.7) at $s = is_0$, the Gauss--Legendre rule written from the recurrence
-against the library rule, and so on. Table~\ref{tab:3b-ledger} is written by the script itself, so it
-cannot disagree with the code.
-
-{\footnotesize
-\setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}p{2.0cm}p{7.0cm}p{2.0cm}p{3.5cm}l@{}}
-\caption{Every checkable statement of the notes~\cite{madeira3b}, recomputed by \texttt{test\_notes.py}.
-Units $\hbar = m = \kappa_* = 1$.}\label{tab:3b-ledger}\\
-\toprule
-where & statement & notes & ours & \\
-\midrule
-\endfirsthead
-\toprule
-where & statement & notes & ours & \\
-\midrule
-\endhead
-\bottomrule
-\endfoot
-\input{../../notebooks/3_three_body/notes_ledger.tex}
-\end{longtable}
-}
-
-What this establishes, and what it does not. The code solves the same discretized problem as the notes,
-with the same regulator, grid and calibration, and every analytic step checks numerically. An error
-shared by the notes and the code would pass. The physics is tested by statements the code did not fit:
-the predicted energies, their convergence with $\Lambda$, and the period of $H(\Lambda)$.
-
-% ----------------------------------------------------------------------
-\section{The benchmarks, run by run}
-\label{sec:3b-bench}
-
-\texttt{2\_notes\_benchmarks.ipynb} runs Section~6 of the notes in five runs. Here is what each run is, what
-came out, and what it means.
-
-\paragraph{Run 1: Table 1.} $N = 240$, $\Lambda/\kappa_* = 100$, $p_{\min}/\kappa_* = 10^{-9}$, search window
-$10^{-3} < \kappa/\kappa_* < 2$ (5.4). The reference is fitted, $H = 0.2296002617$; the search finds it again
-plus two predictions,
-\begin{center}
-\small
-\begin{tabular}{@{}cllcc@{}}
-\toprule
-$n$ & universal $B_n/B_*$ & computed $B_n/B_*$ & error (\%) & $B_n/B_{n+1}$ \\
-\midrule
-0 & $1$ & $1.000000000$ & 0 & 515.087788 \\
-1 & $1.941615613\times10^{-3}$ & $1.941416635\times10^{-3}$ & 0.010248 & 515.035104 \\
-2 & $3.769871189\times10^{-6}$ & $3.769484100\times10^{-6}$ & 0.010268 & \\
-\bottomrule
-\end{tabular}
-\end{center}
-identical to Table~1 of the notes in every digit. The two predictions carry the same offset, 0.0102\%, so it
-cancels in their ratio: $B_1/B_2$ is universal to $2\times10^{-7}$ while $B_0/B_1$ is not. The offset is between
-the fitted reference and everything below it. The reference has the largest momentum, closest to the
-cutoff, and the regulator distorts it most; the shallow states, at $\kappa/\Lambda < 5\times10^{-4}$, see the same
-short-distance physics and keep their mutual ratios.
-
-\paragraph{Run 2: the cutoff.} If the offset is the cutoff, it must shrink when $\Lambda$ grows with $H$
-refitted. At $\Lambda/\kappa_* = 400$, $B_0/B_1 = 515.037049$: the deviation from $\lambda_0^2$ falls from
-0.01025\% to 0.000398\%, a factor 26 for a factor 4 in $\Lambda$. Two points do not fix a power law, and none
-is claimed; they do show the baseline is a regulator effect.
-
-\paragraph{Run 3: how many states.} Each shallower state lives $\lambda_0$ times lower in momentum, so
-eventually it reaches $p_{\min}$. Setting $\kappa_n \sim p_{\min}$ gives $n \sim (s_0/\pi)\ln(\kappa_*/p_{\min})$
-(6.2): 6.6, 10.3 and 11.8 for $p_{\min} = 10^{-9}$, $10^{-14}$, $10^{-16}$. The four grids of Table~2 reproduce
-all six rows, and the counts of the text: 6, 9 and at least 10 shallower states within 1\%. The tower
-(Fig.~\ref{fig:3b-tower}) is a straight line over 25 decades, and a straight line cannot show 0.01\%; the
-error plot (Fig.~\ref{fig:3b-errors}) shows two separate things: a flat floor near 0.01\%, the cutoff of
-Run~2, and a rise at the shallow end that begins near the $n$ of (6.2), the lower limit. These counts are
-the capacity of these grids, not of the method.
+Each shallower state sits 22.7 times lower in momentum, so eventually it reaches $p_{\min}$
+(Fig.~\ref{fig:tower}). State 10 is 2.9\% off with $p_{\min} = 10^{-14}\kappa_*$; adding nodes changes nothing,
+lowering $p_{\min}$ to $10^{-16}\kappa_*$ brings it to 0.0103\%. The state lives at $\kappa_{10} = 2.76\times10^{-14}\kappa_*$:
+the first grid starts inside it, and no node inside the grid can supply the missing interval.
 
 \begin{figure}[htbp]\centering
-  \includegraphics[width=0.6\textwidth]{figures/three_body_tower.pdf}
-  \caption{The reference and ten shallower states, $N = 400$, $p_{\min}/\kappa_* = 10^{-16}$,
-  $\Lambda/\kappa_* = 100$ (Fig.~5 of the notes). Positive binding energies are plotted.}
-  \label{fig:3b-tower}
-\end{figure}
-\begin{figure}[htbp]\centering
-  \includegraphics[width=0.6\textwidth]{figures/three_body_errors.pdf}
-  \caption{Error of each predicted state against the tower (6.1), for three grids at
-  $\Lambda/\kappa_* = 100$ (Fig.~6 of the notes). The reference is not shown: it is fitted.}
-  \label{fig:3b-errors}
+  \includegraphics[width=0.48\textwidth]{figures/three_body_tower.pdf}\hfill
+  \includegraphics[width=0.48\textwidth]{figures/three_body_errors.pdf}
+  \caption{Left: the reference and ten shallower trimers on the universal tower. Right: their error; the
+  flat floor near 0.01\% is the cutoff, the rise at the shallow end is $p_{\min}$.}
+  \label{fig:tower}
 \end{figure}
 
-\paragraph{Run 4: the 3\% of state 10.} At $p_{\min} = 10^{-14}$ state 10 is 2.902990\% off. Change one
-control at a time. Raising $N$ from 400 to 560 leaves it at 2.902990\%: more nodes cannot supply the
-interval $0 < q < p_{\min}$ that is missing. Lowering $p_{\min}$ to $10^{-16}$ at $N = 400$ brings it to
-0.010271\%, a factor 283. The state lives at $\kappa_{10} = e^{-10\pi/s_0} = 2.75941\times10^{-14}$ (6.3), so the
-first grid starts at $0.36\,\kappa_{10}$, inside the state, and the second at $0.0036\,\kappa_{10}$, far below it.
-What remains is the common floor. A small eigenvalue residual would have said nothing here: it only
-certifies a root of the matrix that was built.
-
-\paragraph{Run 5: the running coupling.} Multiplying $\Lambda$ by $\lambda_0$ shifts the short-distance phase by
-$\pi$, which only flips the sign of the tail (3.47); the condition that holds $B_*$ comes back, and
-$H(\lambda_0\Lambda) \simeq H(\Lambda)$ (6.5). Figure~\ref{fig:3b-running} repeats Fig.~7 of the notes: 121
-cutoffs from $\Lambda/\kappa_* = 100$ to $100\lambda_0^3$, $N = 240$, $p_{\min}/\kappa_* = 10^{-9}$. Three branches, one
-pole per period, the reference residual below $2.2\times10^{-15}$ everywhere. One period apart,
-\begin{center}
-\small
-\begin{tabular}{@{}rll@{}}
-\toprule
-$\Lambda/\kappa_*$ & $H(\Lambda)$ & notes \\
-\midrule
-100 & 0.2296002617 & 0.2296002617 \\
-2269.43826 & 0.2296488101 & 0.2296488101 \\
-51503.50014 & 0.2296489044 & 0.2296489044 \\
-\bottomrule
-\end{tabular}
-\end{center}
-and the differences shrink, $4.9\times10^{-5}$ then $9.4\times10^{-8}$: the period is approached as $\Lambda$ grows,
-not exact at finite cutoff. At $\Lambda/\kappa_* = 10^2$, $10^4$, $10^6$, raising $N$ to 360 and lowering
-$p_{\min}$ to $10^{-11}$ moves $H$ by at most $1.4\times10^{-13}$. A pole is not a divergent energy: $B_*$ never
-moves. It is the cutoff at which a new, unphysical state enters the matrix from above
-(Step~1 of Sec.~\ref{sec:3b-beyond}).
+Holding $B_*$ fixed while $\Lambda$ grows, $H$ must run (Fig.~\ref{fig:running}). Multiplying $\Lambda$ by $\lambda_0$
+brings the same short-distance phase back, so $H(\lambda_0\Lambda) \simeq H(\Lambda)$: 0.2296002617, 0.2296488101,
+0.2296489044 one period apart, approaching periodicity as $\Lambda$ grows. A pole of $H$ is not a divergent
+energy: $B_*$ never moves. It is where a new deep state, at $\kappa \approx 370\,\Lambda$ and therefore an artifact of
+the cutoff, enters the spectrum; the states at and below $B_*$ move by less than $10^{-8}$ there.
 
 \begin{figure}[htbp]\centering
-  \includegraphics[width=0.66\textwidth]{figures/three_body_running.pdf}
-  \caption{The three-body coupling at fixed reference energy (Fig.~7 of the notes). The horizontal axis
-  is $\ln[\Lambda/(100\kappa_*)]/\ln\lambda_0$, one unit per expected period. Branches are not joined across
-  the poles.}
-  \label{fig:3b-running}
+  \includegraphics[width=0.62\textwidth]{figures/three_body_running.pdf}
+  \caption{The three-body coupling at fixed reference energy, one unit of the horizontal axis per period
+  $\lambda_0$ (Fig.~7 of the notes).}
+  \label{fig:running}
 \end{figure}
 
-% ----------------------------------------------------------------------
-\section{Beyond the notes}
-\label{sec:3b-beyond}
+\subsection{Beyond the notes}
 
-\texttt{3\_beyond\_the\_notes.ipynb} takes the same solver six steps further, each against a published
-result that the code does not use. Units $\hbar = m = \kappa_* = 1$; ``BH'' is Braaten and
-Hammer~\cite{bh}, equation numbers of arXiv v3.
+The same solver, against published results (\texttt{3\_beyond\_the\_notes.ipynb}).
 
-\paragraph{Step 1: the limit cycle.} What does the spectrum do at a pole of $H$? Predicted: poles $\lambda_0$
-apart; one new deep state per pole, entering from $\kappa \gg \Lambda$; nothing at or below $B_*$ moves; the
-spectrum in units of $\Lambda$ repeats after one period. The code finds the poles as zeros of $1/H$ and
-counts states on each side. Poles at $\Lambda = 617.74$, $14019.2$, $318158$, ratios $22.694420$ and
-$22.694383$. At each pole one state appears at $\kappa \approx 370\Lambda$, far beyond the cutoff, while the states
-at and below $B_*$ move by $6\times10^{-9}$ or less. So a pole is the moment a cutoff artifact enters the matrix,
-not an event of the physical spectrum. Contradicting result: a state at or below $B_*$ jumping at a pole.
+Size. From the eigenvectors, every state from $n = 1$ has $\langle R^2\rangle\kappa_n^2 = 0.670838 = (1+s_0^2)/3$. This is
+what Braaten and Hammer's hyperradial wavefunction, their Eqs.~(153) and (160), gives; their printed
+Eq.~(161) has $2(1+s_0^2)/3$, a factor 2 too large, the factor $1/2$ of the $\sqrt2$ in $K_{is_0}(\sqrt2\kappa R)$
+being lost~\cite{bh}.
 
-\paragraph{Step 2: the size of the trimers.} BH give the hyperradial wavefunction at unitarity,
-$f_0 = R^{1/2}K_{is_0}(\sqrt2\kappa R)$ (153), and $\langle R^2\rangle$ as its moment (160), with
-$R^2 = (r_{12}^2 + r_{23}^2 + r_{31}^2)/3$ (84). With $\int_0^\infty x^{\mu-1}K_\nu^2\,dx =
-\sqrt\pi\,\Gamma(\tfrac\mu2+\nu)\Gamma(\tfrac\mu2-\nu)\Gamma(\tfrac\mu2)/[4\Gamma(\tfrac{\mu+1}2)]$ and
-$x = \sqrt2\kappa R$,
-\begin{equation}
-  \langle R^2\rangle = \frac{1}{2\kappa^2}\,\frac{\int x^3K_{is_0}^2}{\int xK_{is_0}^2}
-  = \frac{1}{2\kappa^2}\,\frac{2(1+s_0^2)}{3} = \frac{1+s_0^2}{3\kappa^2} = \frac{0.670838}{\kappa^2}.
-\end{equation}
-BH Eq.~(161) prints $2(1+s_0^2)/(3\kappa^2)$, which is $\langle x^2\rangle/\kappa^2$: the factor $1/2$ of the $\sqrt2$
-is missing. The solver decides independently, from its eigenvectors: $\chi$ at the nodes (4.26), at any
-momentum through the equation itself, $\Psi$ from (2.15), and $\langle R^2\rangle = \tfrac12\langle|\nabla_x\Psi|^2\rangle/\langle\Psi^2\rangle$
-in the variables $x = (\mathbf k, \sqrt3\mathbf p/2)$ in which the kinetic energy is $|x|^2$. Every state from
-$n = 1$ gives $\langle R^2\rangle\kappa_n^2 = 0.670838$ to $10^{-6}$, and consecutive sizes differ by $\lambda_0^2$ to
-$10^{-9}$ from $n = 3$; the reference is off by $4\times10^{-4}$, the cutoff again. The printed Eq.~(161) is a
-factor 2 too large.
+Finite scattering length. With $H$ fixed at unitarity, the shallow branches cross the three-atom threshold at
+$a_-\kappa = -1.5076300$ and the atom-dimer threshold at $a_*\kappa = 0.07076453$, against $-1.50763$~\cite{gme} and
+$0.0707645087$~\cite{bh}. On deeper branches the deviation grows by $\lambda_0$ per branch, as $\kappa_n/\Lambda$.
 
-\paragraph{Step 3: a finite scattering length.} With $H$ fixed at unitarity, $1/a$ enters only the
-propagator, $D = \sqrt{3p^2/4 + B} - 1/a$. Each branch meets $B = 0$ at $a_- < 0$ and the atom-dimer threshold
-$B = 1/a^2$ at $a_* > 0$. Published, for a shallow branch: $a_*\kappa = 0.0707645086901$ (BH Eq.~200) and
-$a_-\kappa = -1.50763$ (Gogolin, Mora and Egger~\cite{gme}, analytic; BH quote $-1.56(5)$). For $a > 0$ the
-propagator is written as $(3p^2/4 + B - 1/a^2)/(\sqrt{3p^2/4+B} + 1/a)$, which keeps its digits near the
-threshold. Results by branch:
-\begin{center}
-\small
-\begin{tabular}{@{}cll@{}}
-\toprule
-$n$ & $a_-\kappa_n$ & $a_*\kappa_n$ \\
-\midrule
-0 & $-1.5027072$ & $0.0750126$ \\
-1 & $-1.5074100$ & $0.0709830$ \\
-2 & $-1.5076203$ & $0.0707742$ \\
-3 & $-1.5076296$ & $0.0707649$ \\
-4 & $-1.5076300$ & $0.0707645$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-The shallowest branch matches both values within $3\times10^{-7}$. The deviation falls by about $\lambda_0$ per
-branch, so it scales as $\kappa_n/\Lambda$: the cutoff once more.
+Deep dimers enter as a complex three-body parameter; every state then carries the same phase and width,
+as predicted~\cite{bh}, with consecutive shallow states in the real ratio $\lambda_0^{-2}$ to $10^{-10}$.
 
-\paragraph{Step 4: deep dimers.} Deep dimers open decay channels; in the zero-range theory they appear as a
-complex three-body parameter, $\kappa_* \to \kappa_*e^{i\eta_*/s_0}$ (BH Eq.~361). Then every state carries the
-same phase, $B_n = \lambda_0^{-2n}e^{2i\eta_*/s_0}B_*$, and $\Gamma/E = 2\tan(2\eta_*/s_0)$ (BH Eqs.~362--363). The
-code calibrates a complex $H$ (the rank-one formula needs no conjugation, since $S$ is complex symmetric)
-and follows each state from $\eta_* = 0$ with the secant method in complex $B$. For $\eta_* = 0.05$, $0.15$,
-$0.30$, every state has the predicted phase and width with one common offset of about $10^{-4}$, and the ratio
-of consecutive shallow states is $\lambda_0^{-2}$, a real number, to $10^{-7}$ and then $10^{-10}$. The common offset is
-the one the reference brings at $\Lambda = 100$: at $\Lambda = 400$ it falls to $10^{-7}$ in the phase.
+Effective range. To first order in $r_e$ with $B_*$ fixed, the other states do not move (the shift vanishes as
+$\Lambda$ grows), and at finite $a$ a second three-body input is needed, both as published~\cite{jpp}. The converged
+first-order shift of $a_-$ is 1.2495, 1.5\% outside what the published three-digit coefficients allow; open.
 
-\paragraph{Step 5: the effective range.} A finite range enters through $k\cot\delta = -1/a + r_ek^2/2$. Two
-published statements about first order in $r_e$: at unitarity with $B_*$ fixed, every other state has zero
-first-order shift (Platter~\cite{platter}, Eq.~5); at finite $a$ the first-order three-body force needs two
-terms, $H_1 = \Lambda h_{10} + \gamma h_{11}$, so a second three-body input (Ji, Phillips and Platter~\cite{jpp},
-Eq.~87). First order is computed by the Hellmann--Feynman theorem on the symmetric matrix,
-$d\lambda = y^{\mathsf T}dS\,y$. The shifts of $n = 1, 2$ fall from $5\times10^{-3}$ at $\Lambda = 100$ to
-$1.4\times10^{-6}$ at $\Lambda = 102400$: zero in the limit. The shift of $a_-$ with one counterterm drifts with
-$\Lambda$ (3.0 to 5.2); with two ($B_*$ and $a_*$ fixed) it converges, $d\ln|a_-|/d(r_e/|a_-|) = 1.2495$, stable
-to $7\times10^{-4}$ from $\Lambda = 6400$ to $102400$. Both confirm the structure. The value is 3.7\% below the 1.297
-that Ji, Phillips and Platter's three-digit coefficients give; rounding those coefficients moves 1.297
-within $[1.268, 1.327]$ at most, so 1.5\% is left unexplained. It may lie in mapping their scheme (fixed
-$\gamma_0$) onto ours (fixed $\kappa_*$ and $a_*$); this is open. With the full propagator
-$D = K - 1/a - r_eK^2/2$, which has a spurious pole near $K = 2/r_e$, the results depend on where the cutoff sits
-relative to that pole: model numbers, not predictions.
-
-\paragraph{Step 6: three-body recombination.} For $a > 0$ three atoms at rest can form the shallow dimer.
-The rate is $\alpha = (8a^2/\sqrt3)|A(k_D)|^2$ from the inhomogeneous equation (BH Eqs.~336, 348) at the
-atom-dimer momentum $k_D = 2/(\sqrt3 a)$, where the propagator has a pole; it is handled by subtraction
-(Haftel--Tabakin). Petrov's analytic form (BH Eqs.~228, 229, 265) has $C_{\max} = 67.1177$ and zeros at
-$a\kappa = 0.32\,\lambda_0^n$ (BH Eq.~232). The zero comes out at $a\kappa_2 = 0.31648$ on every grid tried (Ji,
-Phillips and Platter give 0.316). The maximum and the shape agree with Petrov's form at the level of a few
-$10^{-4}$, with and without deep dimers, with no parameter beyond those fitted at unitarity. That level is
-also the numerical floor of this calculation: one node more or less, or a change of $10^{-14}$ in $a$, moves the
-rate by up to $3\times10^{-4}$, once $1.3\times10^{-3}$, because the subtraction cancels large terms when $k_D$ falls close
-to a node. Testing Petrov's form below $10^{-3}$ needs nodes placed symmetrically about $k_D$.
+Recombination for $a > 0$ has its zero at $a\kappa = 0.31648\,\lambda_0^n$ and follows Petrov's analytic form to a few
+$10^{-4}$, which is also the numerical floor set by the treatment of the pole in the propagator.
 
 \IfFileExists{\privatefile}{\ifcomplete\input{\privatefile}\fi}{}
-
-% ----------------------------------------------------------------------
-\section{Error budget and what is missing}
-\label{sec:3b-missing}
-
-Four controls set every number of this part, and each was varied alone: the number of nodes $N$ (changes
-nothing once the interval is resolved), the lower limit $p_{\min}$ (negligible at
-$p_{\min} = \kappa_n/60$, 3\% at $p_{\min} = \kappa_n/2.8$, Run~4), the cutoff $\Lambda$ (the $10^{-4}$ floor, Run~2), and the root width
-(below $10^{-10}$). The analytic statements are checked to the precision of the quadratures used, between
-$10^{-16}$ and $10^{-8}$.
-
-Missing, and what each would add:
-the recombination of Step~6 is limited to a few $10^{-4}$ by the treatment of the pole;
-the 1.5\% gap in Step~5 is not understood;
-everything is zero range, so the real two-body potentials of Part~I enter only through $a$ and $r_e$;
-and no number here carries an error bar beyond the spread under the four controls.

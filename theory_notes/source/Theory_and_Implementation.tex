@@ -5,7 +5,6 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{longtable}
 \usepackage{listings}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
@@ -18,14 +17,13 @@
   breaklines=true, frame=leftline, framerule=1.2pt, rulecolor=\color{gray!50},
   xleftmargin=10pt, aboveskip=8pt, belowskip=8pt}
 
-% \buildcomplete defined on the command line adds the parts kept outside the repository
 \newif\ifcomplete
 \ifdefined\buildcomplete\completetrue\fi
 \newcommand{\privatefile}{../../../pesquisa_local_nao_publica/efimov_passos/three_body_private.tex}
 
 \newcommand{\why}[1]{\medskip\noindent\textbf{Why:} #1\medskip}
 
-\title{\vspace{-1.5cm}\textbf{Low-energy scattering: two and three bodies}\\[6pt]
+\title{\vspace{-1.5cm}\textbf{Two-body low-energy scattering}\\[6pt]
        \large Theory and implementation: every function, every constant, and why}
 \author{Pedro Henrique Gesualdo Modesto\\
         \small São Carlos Institute of Physics --- University of São Paulo}
@@ -44,17 +42,10 @@ asserted, each approximation is given the magnitude of the error it costs, and
 each result is checked against a closed form or a published value. The record
 of how the code changed over time is in its version history and is not
 reproduced here.
-
-Part~\ref{part:three} does the same for three identical bosons with zero-range interactions, the Efimov
-trimers. It implements the solver of L.~Madeira's notes, recomputes every checkable statement in them, and
-extends the solver to a finite scattering length, deep dimers, the effective range and three-body
-recombination, each against a published result.
 \end{abstract}
 
 \tableofcontents
 \newpage
-
-\part{Two bodies}
 
 % ======================================================================
 \section{What universality means here}
@@ -1960,29 +1951,22 @@ $r_0$, reliable only to $\sim10^{-6}$ and limited by roundoff.
   \href{https://doi.org/10.1063/1.4712218}{doi:10.1063/1.4712218}
 
 \bibitem{madeira3b}
-  L.~Madeira,
-  \emph{From the Three-Body Schr\"odinger Equation to an Efimov Trimer Solver},
-  notes (20 October 2026), unpublished.
+  L.~Madeira, \emph{From the Three-Body Schr\"odinger Equation to an Efimov Trimer Solver}, notes (2026).
 
 \bibitem{bh}
-  E.~Braaten and H.-W.~Hammer,
-  \emph{Universality in few-body systems with large scattering length},
-  Phys.\ Rep.\ \textbf{428}, 259 (2006), arXiv:cond-mat/0410417. Equation numbers of v3.
+  E.~Braaten and H.-W.~Hammer, Phys.\ Rep.\ \textbf{428}, 259 (2006), arXiv:cond-mat/0410417v3.
 
 \bibitem{gme}
-  A.~O.~Gogolin, C.~Mora and R.~Egger, arXiv:0802.0549, Eq.~(19).
-
-\bibitem{platter}
-  L.~Platter, arXiv:0812.4992, Eq.~(5); from L.~Platter, C.~Ji and D.~R.~Phillips, arXiv:0808.1230.
+  A.~O.~Gogolin, C.~Mora and R.~Egger, arXiv:0802.0549.
 
 \bibitem{jpp}
-  C.~Ji, D.~R.~Phillips and L.~Platter, arXiv:1106.3837, Eqs.~(87), (97), (98), (102)--(103).
+  C.~Ji, D.~R.~Phillips and L.~Platter, arXiv:1106.3837; L.~Platter, arXiv:0812.4992.
 \end{thebibliography}
 
 
 % ======================================================================
 \appendix
-\section{Where each piece of the two-body code is derived}
+\section{Where each piece of the code is derived}
 
 The source is annotated line by line and is not reproduced here. This table
 maps each construct to the section that establishes it.
@@ -2080,37 +2064,5 @@ above $0.2\%$, (deut., Lennard-Jones) at $1.13\%$, is not of that kind: there
 the published parameters do reach the target, and the gap is the flat direction
 in $(C_{12}, C_6)$ discussed above.
 
-
-% ======================================================================
-\section{Where each piece of the three-body code is derived}
-\label{app:3b-map}
-
-Equation numbers are those of the notes~\cite{madeira3b}.
-
-\begin{center}
-\small
-\begin{tabular}{@{}lp{7.2cm}l@{}}
-\toprule
-function in \texttt{stm.py} & what it does & derived in \\
-\midrule
-\texttt{grid} & Gauss--Legendre nodes uniform in $\ln p$, Jacobian in the weights & (4.1)--(4.6) \\
-\texttt{kernel} & $K_{\rm ex}$, series below $z = 10^{-3}$, logarithm above & (2.50), (4.47)--(4.52) \\
-\texttt{propagator} & $D(p)$; at unitarity $D_B(p)$ & (2.13); Sec.~\ref{sec:3b-beyond} \\
-\texttt{matrix} & symmetric $S$ and the vector $v$ & (4.15)--(4.25) \\
-\texttt{eigenvalues} & the whole ordered spectrum of $S$ & (4.27), Sec.~4.5 \\
-\texttt{calibrate} & $H$ from one linear solve, and the residual & (4.36)--(4.46) \\
-\texttt{bound\_states} & scan in $t$, every eigenvalue, Brent refinement & (4.32)--(4.33), Sec.~5.5 \\
-\texttt{universal}, \texttt{errors} & the tower and the percent error & (3.50), (6.1) \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\section{The three-body solver}
-\label{app:3b-code}
-
-\texttt{notebooks/3\_three\_body/stm.py}, complete. The notebooks of that folder run it; the code of
-each step of Sec.~\ref{sec:3b-beyond} is in \texttt{3\_beyond\_the\_notes.ipynb}, one cell per step.
-
-\lstinputlisting{../../notebooks/3_three_body/stm.py}
 
 \end{document}

@@ -1,7 +1,6 @@
 """Every checkable statement of L. Madeira's notes "From the Three-Body Schrodinger Equation to an Efimov
 Trimer Solver" (20 October 2026), recomputed. One line per statement: where it is in the notes, what it
-says, the value printed there, ours, the tolerance, and ok/FAILED. Writes the rows of the table in the
-written notes, notes_ledger.tex.
+says, the value printed there, ours, the tolerance, and ok/FAILED.
 
 Tolerances: a printed number is checked to half a unit of its last digit. Energies found by a bisection of
 width 1e-10 in t = ln(kappa) carry a relative uncertainty of about 1e-10 (Eq. 6.4), so for those the
@@ -222,12 +221,4 @@ for c in (1e2, 1e4, 1e6):
     worst = max(worst, abs(Hb - Ha), abs(Hc - Hb))
 holds("Sec. 6.4", "H changes under N 240 -> 360, p_min 1e-9 -> 1e-11 (Lambda = 1e2, 1e4, 1e6)", worst, 1e-12)
 
-TEX = str.maketrans({"\\": r"\textbackslash{}", "^": r"\^{}", "_": r"\_", "%": r"\%", "{": r"\{", "}": r"\}",
-                     "&": r"\&", "#": r"\#", "$": r"\$", "~": r"\~{}", "<": r"$<$", ">": r"$>$"})
-num = lambda x: "" if x is None else f"{x:.10g}"
-with open("notes_ledger.tex", "w") as f:
-    for r in ROWS:
-        ours = num(r["ours"]) if r["notes"] is not None else f"{r['ours']:.1e} (bound {r['tol']:.1e})"
-        f.write(f"{r['where'].translate(TEX)} & {r['claim'].translate(TEX)} & {num(r['notes'])} & {ours} & "
-                f"{'ok' if r['ok'] else 'FAILED'} \\\\\n")
 print(f"\n{sum(r['ok'] for r in ROWS)} of {len(ROWS)} statements reproduced")
