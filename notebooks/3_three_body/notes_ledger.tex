@@ -1,0 +1,72 @@
+Eq. (2.28) & Green function: int d3k e\^{}\{ikr\}/(k\^{}2+D\^{}2) = e\^{}\{-Dr\}/(4 pi r) &  & 4.5e-11 (bound 1.0e-10) & ok \\
+Eq. (2.48) & angular integral int dx/(A+pqx) = ln[(A+pq)/(A-pq)]/(pq) &  & 1.1e-16 (bound 1.0e-13) & ok \\
+Eq. (2.55) & kernel series 1/A (1 + p\^{}2q\^{}2/3A\^{}2 + p\^{}4q\^{}4/5A\^{}4) at small pq/A &  & 6.8e-12 (bound 1.0e-10) & ok \\
+Eqs. (2.56-57) & K\_ex(0,q) = 1/(q\^{}2+B), K\_ex(p,0) = 1/(p\^{}2+B), K\_ex(0,0) = 1/B &  & 0.0e+00 (bound 1.0e-15) & ok \\
+Sec. 2.5 & K\_ex(p,q) = K\_ex(q,p) &  & 0.0e+00 (bound 0.0e+00) & ok \\
+Eqs. (3.12), (3.16) & ln[(1+x+x\^{}2)/(1-x+x\^{}2)] -$>$ 2x at small x and 2/x at large x &  & 6.7e-09 (bound 1.0e-07) & ok \\
+Eq. (3.33) & Q(s,theta) = pi sin(s theta)/(sin theta sin(pi s)), s = 0.4, theta = 1.1 &  & 5.4e-11 (bound 1.0e-08) & ok \\
+Eq. (3.33) & Q(0,theta) = theta/sin(theta), theta = 1.1 &  & 2.2e-16 (bound 1.0e-08) & ok \\
+Eq. (3.36) & J(s) = 2 pi sin(pi s/6)/(s cos(pi s/2)), s = 0.5 &  & 5.6e-14 (bound 1.0e-08) & ok \\
+Sec. 3.2 & J(0) = pi\^{}2/3 & 3.289868134 & 3.289868134 & ok \\
+Eq. (3.39) & s0, bisection of g(y) on [0.5, 1.5] & 1.006237825 & 1.006237825 & ok \\
+Eq. (3.7) & 4 J(i s0) / (sqrt 3 pi) = 1 & 1 & 1 & ok \\
+Eq. (3.52) & lambda\_0 = exp(pi/s0) & 22.6943826 & 22.6943826 & ok \\
+Eq. (3.52) & lambda\_0\^{}2 & 515.0350014 & 515.0350014 & ok \\
+Eq. (4.9) & N = 2: nodes -+1/sqrt 3, weights 1 &  & 4.4e-16 (bound 1.0e-15) & ok \\
+Eq. (4.10) & recurrence gives P\_3 = (5z\^{}3 - 3z)/2 &  & 0.0e+00 (bound 1.0e-16) & ok \\
+Eq. (4.14) & N = 240: sum of weights & 2 & 2 & ok \\
+Sec. 4.2 & N = 240: all weights positive (smallest weight, sign) &  & -1.3e-04 (bound 0.0e+00) & ok \\
+Sec. 4.2 & hand-written rule = library rule, N = 240 &  & 5.2e-15 (bound 1.0e-13) & ok \\
+Sec. 4.2 & odd N: central node 0, nodes and weights symmetric &  & 0.0e+00 (bound 1.0e-15) & ok \\
+Sec. 4.2 & exact for degree 2N-1 = 9 (N = 5): int z\^{}8 dz = 2/9 &  & 1.1e-16 (bound 1.0e-15) & ok \\
+Sec. 4.2 & not exact for degree 2N = 10: error of int z\^{}10 (must be $>$ 1e-6) &  & -2.9e-03 (bound 0.0e+00) & ok \\
+Eq. (5.1) & sum w\_i / p\_i = ln(Lambda/p\_min) (exact in t) &  & 0.0e+00 (bound 1.0e-13) & ok \\
+Eq. (5.1) & sum w\_i = Lambda - p\_min &  & 2.1e-14 (bound 1.0e-12) & ok \\
+Eq. (5.1) & sum w\_i p\_i\^{}2 = (Lambda\^{}3 - p\_min\^{}3)/3 &  & 7.0e-14 (bound 1.0e-12) & ok \\
+Eq. (5.2) & K\_ex(p,p) = ln[(3p\^{}2+B)/(p\^{}2+B)]/(2p\^{}2) &  & 0.0e+00 (bound 1.0e-13) & ok \\
+Eq. (4.21) & S is symmetric &  & 0.0e+00 (bound 0.0e+00) & ok \\
+Eq. (4.23) & M (not symmetric) and S = R M R\^{}-1 have the same eigenvalues &  & 7.8e-16 (bound 1.0e-12) & ok \\
+Eq. (4.25) & S = D\^{}-1/2 A D\^{}-1/2 &  & 1.1e-16 (bound 1.0e-14) & ok \\
+Eq. (4.46) & S(H) x = x after calibration (relative) &  & 5.2e-16 (bound 1.0e-12) & ok \\
+Eq. (4.52) & series remainder bound z\^{}8/(9(1-z\^{}2)) at z = 1e-3 & 1.11e-25 & 1.111112222e-25 & ok \\
+Sec. 4.7 & series and logarithm agree at the switch z = 1e-3 (relative) &  & 2.2e-16 (bound 1.0e-15) & ok \\
+Eq. (4.54) & omitted interval = p\_min\^{}3/3 K\_ex(p,0) + o(p\_min\^{}3), p\_min = 1e-3 &  & 4.5e-07 (bound 1.0e-05) & ok \\
+Sec. 5.6 & kappa\_1/kappa\_* = exp(-pi/s0) & 0.0441 & 0.04406376758 & ok \\
+Sec. 5.6 & kappa\_2/kappa\_* & 0.00194 & 0.001941615613 & ok \\
+Sec. 5.6 & kappa\_3 lies below the window 1e-3 (kappa\_3 - 1e-3) &  & -9.1e-04 (bound 0.0e+00) & ok \\
+Sec. 5.6 & states in the window 1e-3 $<$ kappa $<$ 2 (reference + 2) & 3 & 3 & ok \\
+Table 1 & B\_0/B\_* (fitted, comes back from the search) & 1 & 1 & ok \\
+Table 1 & B\_1/B\_* & 0.001941416635 & 0.001941416635 & ok \\
+Table 1 & B\_2/B\_* & 3.7694841e-06 & 3.7694841e-06 & ok \\
+Table 1 & error of n = 1 (\%) & 0.010248 & 0.01024808071 & ok \\
+Table 1 & error of n = 2 (\%) & 0.010268 & 0.01026797635 & ok \\
+Table 1 & universal B\_1/B\_* & 0.001941615613 & 0.001941615613 & ok \\
+Table 1 & universal B\_2/B\_* & 3.769871189e-06 & 3.769871189e-06 & ok \\
+Sec. 6.1 & B\_0/B\_1 at Lambda = 100 & 515.087788 & 515.087788 & ok \\
+Sec. 6.1 & B\_1 below universal (\%) & 0.01025 & 0.01024808071 & ok \\
+Sec. 6.4 & H at Lambda = 100 & 0.2296002617 & 0.2296002617 & ok \\
+Sec. 6.1 & B\_0/B\_1 at Lambda = 400 & 515.037049 & 515.0370489 & ok \\
+Sec. 6.3 & deviation of B\_0/B\_1 from lambda\_0\^{}2 at Lambda = 100 (\%) & 0.01025 & 0.01024913092 & ok \\
+Sec. 6.3 & the same at Lambda = 400 (\%) & 0.000398 & 0.0003975544995 & ok \\
+Table 2 & error of n = 5, N = 240, p\_min = 1e-09 (\%) & 0.010282 & 0.01028206921 & ok \\
+Table 2 & error of n = 6, N = 240, p\_min = 1e-09 (\%) & 0.173015 & 0.1730150041 & ok \\
+Table 2 & error of n = 9, N = 400, p\_min = 1e-14 (\%) & 0.01053 & 0.0105302945 & ok \\
+Table 2 & error of n = 10, N = 400, p\_min = 1e-14 (\%) & 2.90299 & 2.902990305 & ok \\
+Table 2 & error of n = 10, N = 560, p\_min = 1e-14 (\%) & 2.90299 & 2.902990305 & ok \\
+Table 2 & error of n = 10, N = 400, p\_min = 1e-16 (\%) & 0.010271 & 0.01027107906 & ok \\
+Sec. 6.2 & shallower states within 1\%, N = 240, p\_min = 1e-9 & 6 & 6 & ok \\
+Sec. 6.2 & shallower states within 1\%, N = 400, p\_min = 1e-14 & 9 & 9 & ok \\
+Sec. 6.2 & at least 10 within 1\%, N = 400, p\_min = 1e-16 (10 - count) &  & -1.0e+00 (bound 0.0e+00) & ok \\
+Sec. 6.3 & error reduction for state 10 when p\_min 1e-14 -$>$ 1e-16 & 283 & 282.6373244 & ok \\
+Eq. (6.3) & kappa\_10/kappa\_* & 2.75941e-14 & 2.759410282e-14 & ok \\
+Sec. 6.3 & p\_min/kappa\_10 at p\_min = 1e-14 & 0.362 & 0.3623962724 & ok \\
+Sec. 6.3 & p\_min/kappa\_10 at p\_min = 1e-16 & 0.00362 & 0.003623962724 & ok \\
+Eq. (6.5) & lambda\_0 & 22.69438 & 22.6943826 & ok \\
+Eq. (6.5) & period in ln(Lambda): pi/s0 & 3.12212 & 3.122117431 & ok \\
+Sec. 6.4 & H at Lambda = 100 lambda\_0\^{}1 & 0.2296488101 & 0.2296488101 & ok \\
+Sec. 6.4 & H at Lambda = 100 lambda\_0\^{}2 & 0.2296489044 & 0.2296489044 & ok \\
+Sec. 6.4 & Lambda = 100 lambda\_0 & 2269.43826 & 2269.43826 & ok \\
+Sec. 6.4 & Lambda = 100 lambda\_0\^{}2 & 51503.50014 & 51503.50014 & ok \\
+Sec. 6.4 & largest |lambda - 1| over the 121 cutoffs of Fig. 7 (notes 2.4e-15) &  & 3.3e-15 (bound 4.4e-15) & ok \\
+Fig. 7 & poles one period apart: max |spacing - 1| (121-point resolution 0.025) &  & 0.0e+00 (bound 2.5e-02) & ok \\
+Sec. 6.4 & H changes under N 240 -$>$ 360, p\_min 1e-9 -$>$ 1e-11 (Lambda = 1e2, 1e4, 1e6) &  & 3.5e-13 (bound 1.0e-12) & ok \\
