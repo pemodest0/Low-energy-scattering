@@ -45,7 +45,7 @@ does not depend on $p$ or $q$, it adds a rank-one matrix, and $H$ follows from o
 Energies are then found by scanning $\ln\kappa$ and refining each crossing of 1. Two numerical limits matter
 and they are independent: the number of nodes $N$, and the lower end $p_{\min}$ of the grid, below which
 nothing is integrated. \texttt{test\_notes.py} recomputes every number printed in the notes, from $s_0$ to the
-benchmarks of their Sec.~6; all of them are reproduced to the last printed digit.
+benchmarks of their Secs.~6 and 7; all of them are reproduced to the last printed digit.
 
 \subsection{What the benchmarks show}
 
@@ -82,6 +82,27 @@ the cutoff, enters the spectrum; the states at and below $B_*$ move by less than
   \label{fig:running}
 \end{figure}
 
+\subsection{A finite scattering length}
+
+The notes go on (their Sec.~7) to ask what happens when the pair is no longer at unitarity: keep the same
+three-body input, the $H$ that holds $B_*$ at $1/a = 0$, and move only $1/a$. Two things change. The levels
+move, and what counts as bound changes with them. For $a < 0$ there is no dimer, so a trimer only needs to lie
+below three free atoms. For $a > 0$ there is a dimer bound by $\hbar^2/ma^2$, and a trimer must lie below an atom
+plus that dimer. Close to that threshold the interesting number is not $B$ but the small distance
+$\Delta B = B - \hbar^2/ma^2$, so the search is done directly in $\sqrt{\Delta B}$, and the pair factor is written so
+that this difference is never formed by subtracting two nearly equal numbers. That is the only change to the
+code (\texttt{stm.states\_finite\_a}).
+
+The benchmark of the notes, their Table~3 at $\Lambda = 400\,\kappa_*$, is reproduced to every printed digit, with the
+same coupling, $H = -1.8848984489$. The more useful question is how much of each number is physics. Adding nodes
+or lowering $p_{\min}$ changes nothing (below $10^{-13}$). Raising the cutoff, with $H$ refitted each time, the numbers
+settle by $\Lambda \approx 6400\,\kappa_*$, and the settled values differ from Table~3 by $2\times10^{-3}$ for the deeper branch at
+$a < 0$, by $8\times10^{-4}$ in $\Delta B$ for it at $a > 0$, and by $10^{-4}$ or less for the shallower branch. The reading is
+the same as at unitarity: the closer a state's momentum scale, $\kappa$ or $1/|a|$, is to $\Lambda$, the more the regulator
+shows. On the shallowest branches the thresholds come out universal: $a_-\kappa = -1.5076300$ and
+$a_*\kappa = 0.07076453$, against $-1.50763$~\cite{gme} and $0.0707645087$~\cite{bh}, the deviation growing by $\lambda_0$ per
+branch toward the deep ones.
+
 \subsection{Beyond the notes}
 
 The same solver, against published results (\texttt{3\_beyond\_the\_notes.ipynb}).
@@ -90,10 +111,6 @@ Size. From the eigenvectors, every state from $n = 1$ has $\langle R^2\rangle\ka
 what Braaten and Hammer's hyperradial wavefunction, their Eqs.~(153) and (160), gives; their printed
 Eq.~(161) has $2(1+s_0^2)/3$, a factor 2 too large, the factor $1/2$ of the $\sqrt2$ in $K_{is_0}(\sqrt2\kappa R)$
 being lost~\cite{bh}.
-
-Finite scattering length. With $H$ fixed at unitarity, the shallow branches cross the three-atom threshold at
-$a_-\kappa = -1.5076300$ and the atom-dimer threshold at $a_*\kappa = 0.07076453$, against $-1.50763$~\cite{gme} and
-$0.0707645087$~\cite{bh}. On deeper branches the deviation grows by $\lambda_0$ per branch, as $\kappa_n/\Lambda$.
 
 Deep dimers enter as a complex three-body parameter; every state then carries the same phase and width,
 as predicted~\cite{bh}, with consecutive shallow states in the real ratio $\lambda_0^{-2}$ to $10^{-10}$.

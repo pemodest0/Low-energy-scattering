@@ -98,6 +98,29 @@ def bound_states(p, w, cutoff, H, kappa_min, kappa_max, inv_a=0.0, r_e=0.0, expa
     return sorted((math.exp(2 * t) for t in roots), reverse=True)
 
 
+def matrix_finite_a(p, w, s, cutoff, H, inv_a):
+    """S at B = B_th + s^2, with B_th = 1/a^2 for a > 0 and 0 otherwise (Eqs. 7.4, 7.7). The pair
+    factor d_B = D_B - 1/a is computed from s directly (Eq. 7.9, Listing 6), so the distance from the
+    atom-dimer threshold keeps its digits however small it is."""
+    z = 0.75 * p**2 + s**2
+    if inv_a > 0:
+        B, d = inv_a**2 + s**2, z / (np.sqrt(z + inv_a**2) + inv_a)
+    else:
+        B, d = s**2, np.sqrt(z) - inv_a
+    v = np.sqrt(w * p**2 / d)
+    return 4 / math.pi * np.outer(v, v) * (kernel(p[:, None], p[None, :], B) + H / cutoff**2)
+
+
+def states_finite_a(p, w, cutoff, H, inv_a, s_min, s_max, n_per_unit=80 / math.log(2000), xtol=1e-14):
+    """Every bound state with s_min < s < s_max at fixed H (Sec. 7.4): scan t = ln s, follow every
+    eigenvalue, refine each crossing of 1. Returns (B, B - B_th), deepest first."""
+    f = lambda t: np.linalg.eigvalsh(matrix_finite_a(p, w, math.exp(t), cutoff, H, inv_a))[::-1] - 1
+    n = math.ceil(n_per_unit * math.log(s_max / s_min))
+    roots = sorted(crossings(f, math.log(s_max), math.log(s_min), n, xtol), reverse=True)
+    B_th = inv_a**2 if inv_a > 0 else 0.0
+    return [(B_th + math.exp(2 * t), math.exp(2 * t)) for t in roots]
+
+
 def crossings(f, t_start, t_end, steps, xtol=1e-14):
     """Every t between t_start and t_end where a component of the vector function f changes sign:
     a scan in `steps` equal steps, then Brent's method on each bracketed component."""

@@ -72,7 +72,7 @@ notebooks/2_two_body/        the two-body laboratory
 
 notebooks/3_three_body/      Efimov trimers, zero range, after Lucas Madeira's notes
     stm.py                   the solver: grid, kernel, matrix, calibration, search
-    test_notes.py            every checkable statement of the notes, recomputed (72)
+    test_notes.py            every checkable statement of the notes, recomputed (83)
     1_solver.ipynb           the solver built by hand, piece by piece, with the
                              derivation from the Schrodinger equation
     2_notes_benchmarks.ipynb every benchmark of Sec. 6 of the notes, Figs. 5-7

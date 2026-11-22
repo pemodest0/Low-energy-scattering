@@ -1,5 +1,5 @@
 """Every checkable statement of L. Madeira's notes "From the Three-Body Schrodinger Equation to an Efimov
-Trimer Solver" (20 October 2026), recomputed. One line per statement: where it is in the notes, what it
+Trimer Solver" (22 November 2026), recomputed. One line per statement: where it is in the notes, what it
 says, the value printed there, ours, the tolerance, and ok/FAILED.
 
 Tolerances: a printed number is checked to half a unit of its last digit. Energies found by a bisection of
@@ -220,5 +220,24 @@ for c in (1e2, 1e4, 1e6):
     Ha, Hb, Hc = (stm.calibrate(*stm.grid(N, pm, c), c)[0] for N, pm in [(240, 1e-9), (360, 1e-9), (360, 1e-11)])
     worst = max(worst, abs(Hb - Ha), abs(Hc - Hb))
 holds("Sec. 6.4", "H changes under N 240 -> 360, p_min 1e-9 -> 1e-11 (Lambda = 1e2, 1e4, 1e6)", worst, 1e-12)
+
+
+# ---- Section 7: finite scattering length (notes of 22 November 2026) ------------------------------------
+p, w = stm.grid(240, 1e-13, 400.0)
+H7, _ = stm.calibrate(p, w, 400.0)
+check("Sec. 7.5", "H at N = 240, Lambda = 400, p_min = 1e-13", -1.8848984489, H7, half_digit(1.8848984489, 11))
+holds("Sec. 7.4", "Listing 6 at gamma = 0 equals Listing 2", float(np.max(np.abs(
+      stm.matrix_finite_a(p, w, 0.7, 400.0, H7, 0.0) - stm.matrix(p, w, 0.49, 400.0, H7)[0]))), 1e-15)
+for n, g, Bn, dig, Bth in [(0, -0.310003261473, 0.42635214, 8, 0.0), (0, 0.228286633563, 1.52240983, 9, 0.05211479),
+                           (1, -0.0136402277891, 0.0008274280, 7, 0.0), (1, 0.0, 0.0019416079, 8, 0.0),
+                           (1, 0.0103633530637, 0.0029915206, 8, 0.0001073991)]:
+    sx = math.sqrt(Bn - (g * g if g > 0 else 0))
+    b, db = min(stm.states_finite_a(p, w, 400.0, H7, g, sx / 2, 2 * sx, xtol=1e-12), key=lambda r: abs(r[0] - Bn))
+    check("Table 3", f"B/B_*, n = {n}, gamma = {g:+.6f}", Bn, b, energy_tol(Bn, dig))
+    if Bth:
+        check("Table 3", f"B_th/B_* = gamma^2, gamma = {g:+.6f}", Bth, g * g, half_digit(Bth, 7))
+for B0 in (1.0, 0.0019416079):
+    near = [stm.states_finite_a(p, w, 400.0, H7, g, B0**0.5 / 1.5, 1.5 * B0**0.5, xtol=1e-13)[0][0] for g in (-1e-9, 1e-9)]
+    holds("Sec. 7.5", f"gamma -> 0 from both sides recovers B = {B0} (relative)", max(abs(b / B0 - 1) for b in near), 1e-6)
 
 print(f"\n{sum(r['ok'] for r in ROWS)} of {len(ROWS)} statements reproduced")
