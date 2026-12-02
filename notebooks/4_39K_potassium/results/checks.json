@@ -1,0 +1,58 @@
+{
+ "Q2 fss_full against fss, rank 8 (relative)": {
+  "name": "Q2 fss_full against fss, rank 8 (relative)",
+  "expected": "0.0",
+  "ours": "9.115927663163996e-16",
+  "tol": 1e-12,
+  "ok": true
+ },
+ "Q3 fms_full incoming block = fss_full": {
+  "name": "Q3 fms_full incoming block = fss_full",
+  "expected": "0.0",
+  "ours": "5.7843273729743575e-09",
+  "tol": 1e-07,
+  "ok": true
+ },
+ "L1 Lennard-Jones a = -14, untruncated, N 40": {
+  "name": "L1 Lennard-Jones a = -14, untruncated, N 40",
+  "expected": "(0.9978+0.0435j)",
+  "ours": "(0.99782+0.0435j)",
+  "tol": 0.0005,
+  "ok": true
+ },
+ "L2 realistic 33.58 G a = -13, untruncated, N 40": {
+  "name": "L2 realistic 33.58 G a = -13, untruncated, N 40",
+  "expected": "(0.9587+0.0101j)",
+  "ours": "(0.95868+0.01005j)",
+  "tol": 0.0005,
+  "ok": true
+ },
+ "L2 realistic 33.58 G a = -15, untruncated, N 40": {
+  "name": "L2 realistic 33.58 G a = -15, untruncated, N 40",
+  "expected": "(1.016+0.009j)",
+  "ours": "(1.01597+0.00905j)",
+  "tol": 0.0005,
+  "ok": true
+ },
+ "L1 Lennard-Jones a = -13, untruncated, N 40": {
+  "name": "L1 Lennard-Jones a = -13, untruncated, N 40",
+  "expected": "(0.9675+0.0462j)",
+  "ours": "(0.96753+0.04621j)",
+  "tol": 0.0005,
+  "ok": true
+ },
+ "L1 Lennard-Jones a = -15, untruncated, N 40": {
+  "name": "L1 Lennard-Jones a = -15, untruncated, N 40",
+  "expected": "(1.0255+0.041j)",
+  "ours": "(1.02547+0.04099j)",
+  "tol": 0.0005,
+  "ok": true
+ },
+ "L3 402.74 G a = -20, every channel, N 40": {
+  "name": "L3 402.74 G a = -20, every channel, N 40",
+  "expected": "(0.9911+0.0271j)",
+  "ours": "(0.99111+0.02711j)",
+  "tol": 0.0005,
+  "ok": true
+ }
+}
