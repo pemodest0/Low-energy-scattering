@@ -3,6 +3,7 @@ numpy>=1.24
 scipy>=1.11
 matplotlib>=3.7
 pandas>=2.0        # only to lay out the comparison tables in the notebook
+mpmath>=1.3        # one integral in the three-body notebook
 
 # Optional. test_lab.py also runs standalone: python test_lab.py
 pytest>=7.0

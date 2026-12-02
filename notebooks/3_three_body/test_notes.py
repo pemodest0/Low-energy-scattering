@@ -241,3 +241,62 @@ for B0 in (1.0, 0.0019416079):
     holds("Sec. 7.5", f"gamma -> 0 from both sides recovers B = {B0} (relative)", max(abs(b / B0 - 1) for b in near), 1e-6)
 
 print(f"\n{sum(r['ok'] for r in ROWS)} of {len(ROWS)} statements reproduced")
+
+
+# ---- The Julia twin: python test_notes.py --julia --------------------------------------------------------
+# stm.jl rebuilds the same numbers with its own Gauss-Legendre rule and Brent's method; every one must agree
+# with stm.py to 1e-9 relative (roots are located to 1e-12 in ln kappa, so energies carry ~2e-12), except
+# the recombination rate, 1e-6.
+
+def python_reference():
+    out = {}
+    p, w = stm.grid(240, 1e-9, 100.0)
+    out["grid_sum_w"] = w.sum()
+    H, _ = stm.calibrate(p, w, 100.0)
+    out["H_100"] = H
+    B = stm.bound_states(p, w, 100.0, H, 1e-3, 2.0, xtol=1e-12)
+    out["B1_100"], out["B2_100"] = B[1], B[2]
+    k1 = math.sqrt(B[1])
+    out["a_minus_1"] = stm.a_minus(lambda ia: stm.matrix(p, w, 0.0, 100.0, H, ia)[0], k1) * k1
+    out["a_star_1"] = stm.a_star(p, w, 100.0, H, k1) * k1
+    out["dlam_dre"], out["dlam_dH"] = stm.first_order(p, w, 100.0, 1.0, H)
+    Hc, _ = stm.calibrate(p, w, 100.0, B_ref=complex(math.cos(0.2 / stm.S0), math.sin(0.2 / stm.S0)))
+    b = stm.complex_state(p, w, 100.0, Hc, B[1])
+    out["Bc_re"], out["Bc_im"] = b.real, b.imag
+    out["recombination"] = stm.recombination(p, w, 100.0, H, 2.0 / k1)
+    out["r2_1"] = stm.mean_square_hyperradius(stm.amplitude(p, w, B[1], 100.0, H), B[1], 160, 32) * B[1]
+    p3, w3 = stm.grid(240, 1e-13, 400.0)
+    H3, _ = stm.calibrate(p3, w3, 400.0)
+    out["table3_a_neg"] = stm.states_finite_a(p3, w3, 400.0, H3, -0.310003261473, 0.3, 1.3, xtol=1e-12)[0][0]
+    out["table3_a_pos"] = stm.states_finite_a(p3, w3, 400.0, H3, 0.228286633563, 0.6, 2.4, xtol=1e-12)[0][1]
+    ps, ws = stm.grid_to_infinity(260, 40, 1e-9, 1e3)
+    Bs = stm.states_subtracted(ps, ws, 3e-8, 30.0, xtol=1e-12)
+    out["sub_ratio_2"] = Bs[1] / Bs[2]
+    ks = math.sqrt(Bs[2])
+    out["sub_a_minus_2"] = stm.a_minus(lambda ia: stm.matrix_subtracted(ps, ws, 0.0, 1.0, ia), ks) * ks
+    return out
+
+
+def compare_with_julia():
+    import os, shutil, subprocess
+    julia = os.environ.get("JULIA") or shutil.which("julia")
+    if not julia:
+        print("\njulia not found (set JULIA or put it on PATH): the Python/Julia comparison was skipped")
+        return
+    here = os.path.dirname(os.path.abspath(__file__))
+    text = subprocess.run([julia, os.path.join(here, "stm.jl"), "check"], capture_output=True, text=True,
+                          check=True).stdout
+    jl = {name: float(value) for name, value in (line.split() for line in text.splitlines() if line.strip())}
+    py = python_reference()
+    print("\nstm.py against stm.jl")
+    for name, x in py.items():
+        # the recombination amplitude subtracts large terms near the pole k_D and keeps about 8 digits
+        holds("Julia twin", f"{name}: relative difference", abs(jl[name] / x - 1),
+              1e-6 if name == "recombination" else 1e-9)
+    print(f"\n{sum(r['ok'] for r in ROWS)} of {len(ROWS)} statements reproduced")
+
+
+if __name__ == "__main__":
+    import sys
+    if "--julia" in sys.argv:
+        compare_with_julia()
