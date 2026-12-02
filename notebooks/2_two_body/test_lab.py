@@ -364,18 +364,18 @@ def test_scale_invariance():
 #  3. Regression: does the answer still come out the same?
 # =============================================================================
 REGRESSAO = {
-    ("nn", "well"): (-18.52772767564452, 2.694613011931579, 0),
-    ("nn", "mpt"): (-18.515125517182486, 2.7017264888963695, 0),
-    ("nn", "gauss"): (-18.553979766213992, 2.7030731785349613, 0),
-    ("nn", "lj"): (-18.501124275752748, 2.707366619642933, 0),
+    ("nn", "well"): (-18.52772767564452, 2.69461301193158, 0),
+    ("nn", "mpt"): (-18.51513368745978, 2.701731327729771, 0),
+    ("nn", "gauss"): (-18.553985163410864, 2.703074133637414, 0),
+    ("nn", "lj"): (-18.501177101199765, 2.7081454470005313, 0),
     ("unitarity", "well"): (-1817950.6671322999, 1.000000222968424, 0),
-    ("unitarity", "mpt"): (-48866232.48197792, 0.9999991061822937, 0),
-    ("unitarity", "gauss"): (-446556.0658699698, 1.0002269792474439, 0),
-    ("unitarity", "lj"): (47150.34278674098, 0.9999615639122874, 0),
+    ("unitarity", "mpt"): (-35949600884.538025, 0.9999999999887607, 0),
+    ("unitarity", "gauss"): (-450584.611896183, 1.0002272095357463, 0),
+    ("unitarity", "lj"): (47103.80976028099, 0.9999859734543283, 0),
     ("deuteron", "well"): (5.399873011081575, 1.6978042158807243, 1),
-    ("deuteron", "mpt"): (5.400172416472956, 1.729951144620764, 1),
-    ("deuteron", "gauss"): (5.400269859934827, 1.698930613231725, 1),
-    ("deuteron", "lj"): (5.405293663112662, 1.6973749834911627, 1),
+    ("deuteron", "mpt"): (5.400172013292048, 1.7299508320732864, 1),
+    ("deuteron", "gauss"): (5.400269851804151, 1.6989305700307018, 1),
+    ("deuteron", "lj"): (5.4052701537283925, 1.700157131293193, 1),
 }
 
 
@@ -390,7 +390,8 @@ def test_nothing_moved_since_the_last_recorded_run():
     It earns its place by catching a different failure: a refactor that changes
     a number silently. That happened here more than once -- rewriting a as
     1/inv_a moved four cases in the last two digits, and migrating to
-    dimensionless cuts moved all of them. Both were correct changes, but both
+    dimensionless cuts moved all of them, and adding the potential beyond R
+    (tail) moved every case except the well. All were correct changes, but all
     should be seen and approved rather than discovered later.
 
     When it fails, decide which: a regression, or a change worth recording. If
@@ -401,7 +402,9 @@ def test_nothing_moved_since_the_last_recorded_run():
         pub = lab.PUBLISHED[(caso, nome)]
         pot = lab.POTENTIALS[nome](pub["p1"], pub["p2"])
         a, r0, nodes = lab.scattering(pot)
-        assert abs(a / a_ref - 1) < 1e-12, (caso, nome, "a", a, a_ref)
+        # 1/a, not a: at unitarity a is infinite in principle and its last digits are noise, while 1/a
+        # stays finite and well conditioned. Scaled by r0 so the comparison is dimensionless.
+        assert abs(1 / a - 1 / a_ref) * abs(r0_ref) < 1e-12, (caso, nome, "1/a", 1 / a, 1 / a_ref)
         assert abs(r0 / r0_ref - 1) < 1e-12, (caso, nome, "r0", r0, r0_ref)
         assert nodes == nodes_ref, (caso, nome, "nodes", nodes, nodes_ref)
 
@@ -440,6 +443,66 @@ def test_the_grid_is_already_converged():
             assert nodes == fine[name][2], (name, "nodes")
     finally:
         lab.POINTS = original
+
+
+# =============================================================================
+#  The potential beyond R
+# =============================================================================
+def test_poschl_teller_unitarity_closed_form():
+    """At v = 1 the Poschl-Teller is exactly at unitarity and r0 = 2/mu exactly
+    ([1], Sec. 4.2). Its tail never ends, so cutting it at R leaves 1/a and r0
+    off by 2e-8 and 9e-7; with the tail added both close to 1e-10 or better."""
+    for mu in (2.0, 0.7, 3.1):
+        a, r0, nodes = lab.scattering(lab.PoschlTeller(1.0, mu))
+        assert abs(1.0 / a) * (2.0 / mu) < 1e-10, (mu, "1/a", 1.0 / a)
+        assert abs(r0 * mu / 2.0 - 1.0) < 1e-10, (mu, "r0", r0)
+
+
+def test_tail_agrees_with_the_published_first_order():
+    """For a -C6/r^6 tail, [7] gives the first-order shifts of a and r0 from a
+    cut at R (Ouerdane & Jamieson, Eqs. 14-15). The variable phase equations
+    in tail() are exact; at the Lennard-Jones R they must agree with that first
+    order to well within its own second-order remainder."""
+    pub = lab.PUBLISHED[("deuteron", "lj")]
+    pot = lab.LennardJones(pub["p1"], pub["p2"])
+    a, r0, n = lab.scattering(pot, with_tail=False)
+    a_full, r0_full, n_full = lab.scattering(pot)
+    R, n6 = pot.R, 6
+    an, rn, alpha = a / R, r0 / R, pot.C6 / pot.R ** 4      # lengths over R; U = -C6/r^6
+    da = -alpha * (1 / (n6 - 3) - 2 * an / (n6 - 2) + an ** 2 / (n6 - 1)) * R
+    dr = alpha * (2 * rn / ((n6 - 3) * an) - 2 * rn / (n6 - 2) + 2 / (3 * (n6 - 5) * an ** 2)
+                  - 8 / (3 * (n6 - 4) * an) + 2 / (n6 - 3)) * R
+    assert abs((a_full - a) / da - 1) < 1e-5, (a_full - a, da)
+    assert abs((r0_full - r0) / dr - 1) < 1e-4, (r0_full - r0, dr)
+
+
+def test_nothing_depends_on_where_the_tail_is_cut():
+    """With the tail added, R only says where the numerics hand over to the
+    tail equations. Moving it a decade either way must leave a, r0 and the
+    bound-state energy alone (without the tail, the Lennard-Jones r0 moved by
+    1e-3 here)."""
+    original = lab.EPS_TAIL
+    try:
+        out = {}
+        for eps in (1e-5, 1e-6, 1e-7):
+            lab.EPS_TAIL = eps
+            for case in ("nn", "unitarity", "deuteron"):
+                for name in ("mpt", "gauss", "lj"):
+                    pub = lab.PUBLISHED[(case, name)]
+                    a, r0, nodes = lab.scattering(lab.POTENTIALS[name](pub["p1"], pub["p2"]))
+                    out[(eps, case, name)] = (1.0 / a, r0)
+            pot = lab.AzizHFDB(12.12)
+            a, r0, nodes = lab.scattering(pot)
+            out[(eps, "helium", "E")] = lab.bound_energy(pot, lab.E_finite_range(a, r0, 12.12) / 24.24)
+        for (eps, case, name), value in out.items():
+            ref = out[(1e-6, case, name)]
+            if name == "E":
+                assert abs(value / ref - 1) < 1e-6, (eps, "helium E", value, ref)
+            else:
+                assert abs(value[0] - ref[0]) * 18.5 < 1e-7, (eps, case, name, "1/a", value[0], ref[0])
+                assert abs(value[1] - ref[1]) < 1e-7, (eps, case, name, "r0", value[1], ref[1])
+    finally:
+        lab.EPS_TAIL = original
 
 
 # =============================================================================

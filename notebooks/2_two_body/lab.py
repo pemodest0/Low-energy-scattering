@@ -21,7 +21,11 @@ theory_notes/Theory_and_Implementation.pdf. This file is the implementation.
 
     SOLVER        numerov      integrates u'' = 2(V-E)u on a grid uniform in ln r
                   scattering   reads a, r0 and the node count at E = 0
-                  bound_energy finds E < 0 by matching onto exp(-kappa r)
+                  tail         carries a and r0 from R to infinity through the
+                               potential beyond R (variable phase equations)
+                  outer_slope  log-derivative at R of the decaying solution,
+                               with the potential beyond R included
+                  bound_energy finds E < 0 by matching onto that solution
                   tune         inverse problem: given (a, r0), find parameters
 
     CLOSED FORMS  a_well, r0_well, E_zero_range, E_finite_range -- used to check
@@ -34,21 +38,25 @@ Sources: [1] Macedo-Lima & Madeira, Rev. Bras. Ensino Fis. 45, e20230079 (2023).
 Phys. 136, 224303 (2012). [4] Aziz et al. 1979, 1987, 1991; Tang, Toennies &
 Yiu 1995. [5] Motovilov et al., Eur. Phys. J. D 13, 33 (2001), Tables IX, X
 and I -- potential parameters come from there, never from memory.
+[6] Hussein, Li & Wuster, arXiv:0807.2021, Eqs. (24) and (26): the variable
+phase equations for a and r0. [7] Ouerdane & Jamieson, doi:10.1088/0953-4075/37/18/016,
+arXiv:physics/0509147, Eqs. (14)-(15): their first order for a -C_n/r^n tail.
 """
 import math
 import numpy as np
-from scipy.integrate import simpson
+from scipy.integrate import simpson, solve_ivp
 from scipy.optimize import brentq
 from scipy.special import gammainc
 
 # Every value below was fixed by measurement, not chosen. The convergence
 # study and the numbers behind each one are in Secs. 2 and 19 of the notes.
 
-EPS_TAIL = 1e-6        # cut the tail at |V(R)| R^2. Dimensionless: [V] = L^-2
+EPS_TAIL = 1e-6        # hand over to tail() at |V(R)| R^2. Dimensionless: [V] = L^-2
 EPS_CORE = 1e4         # cut the core at |V(r_min)| r_min^2, same reason
 UNITARITY = 1e-3       # below this |r0/a|, a counts as infinite
 R_START_FRACTION = 1e-6  # where integration begins, as a fraction of R
 BREAKDOWN_MARGIN = 1.15  # TTY only: how far outside its validity limit to start
+TAIL_T_END = 1e-12     # tail(): integrate out to r = R / TAIL_T_END
 H2_2MU_HE4 = 12.11932  # hbar^2/2m_r for the He-4 dimer, K.A^2, CODATA.
                        # SYSTEMS holds an inferred value 0.20% lower; that is a
                        # check on Table 1 and must not be used for a potential
@@ -85,6 +93,7 @@ class Well:
         self.mu = mu
         self.r_min = 0.0
         self.R = 1.0 / mu               # exact: the edge is where the well ends
+        self.has_tail = False           # V is exactly zero beyond R
 
     def V(self, r):
         depth = -self.v * self.mu ** 2
@@ -340,11 +349,12 @@ def numerov(pot, E):
 # =============================================================================
 #  Zero energy: the scattering length and the effective range
 # =============================================================================
-def scattering(pot):
+def scattering(pot, with_tail=True):
     """a, r0 and the number of bound states, all read off at E = 0.
 
-    Beyond R the potential is gone and u is the straight line C(1 - r/a), so
-    all three come from the value and slope at the edge. Derivations are in
+    Up to R the equation is integrated; beyond R the potential is weak and its
+    effect on 1/a and r0 is added by tail() (with_tail=False leaves it out,
+    which is the potential cut at R). Derivations are in
     the notes, Secs. 9 and 10; the measurements behind each choice are there
     too and are not repeated here.
     """
@@ -369,25 +379,101 @@ def scattering(pot):
     # r = a, which stops counting as unitarity is approached -- and "approach"
     # has to be dimensionless, hence r0/a.
     nodes = int(np.count_nonzero(u[1:-1] * u[2:] < 0.0))
+
+    # so far the potential stopped at R; now the part beyond it
+    if with_tail:
+        inv_a, r0 = tail(pot, inv_a, r0)
+        a = 1.0 / inv_a
+
     if pot.R < a and abs(r0 / a) > UNITARITY:
         nodes += 1
 
     return a, r0, nodes
 
+
+def tail(pot, inv_a, r0):
+    """1/a and r0 of the whole potential, from those of the potential cut at R.
+
+    Cut the potential at a radius rho and call a(rho) and r0(rho) what that
+    cut potential gives. Moving the cut outward changes them by the variable
+    phase equations [6], here for u'' = U u with U = 2V:
+        da/drho  = U (rho - a)^2,
+        dr0/drho = 2 U (1 - rho/a) (rho r0 - rho^2 + rho^3 / (3a)).
+    Integrated from R, where the numerics give a and r0, to infinity, they add
+    exactly what the cut left out, to any order in the tail. Two exact forms
+    of the same equations keep every quantity finite:
+        |a| > R:  b = 1/a,      db/drho = -U (1 - rho b)^2,
+                  dr0/drho = 2 U (1 - rho b) (rho r0 - rho^2 + b rho^3 / 3);
+        |a| < R:  q = r0 a^2,   dq/drho = 2 U (a - rho) (q + rho^3/3 - a rho^2),
+    the second for trial potentials near a = 0, where r0 grows like 1/a^2.
+    With t = R/rho the interval becomes (0, 1] and, for a tail falling like
+    1/r^6 or faster, every integrand stays finite at t = 0. Nothing changes
+    for the well.
+    """
+    if not getattr(pot, "has_tail", True):
+        return inv_a, r0
+    R = pot.R
+    near_unitarity = abs(inv_a) * R <= 1.0
+
+    def rhs(t, y):
+        rho = R / t
+        with np.errstate(over="ignore", under="ignore"):
+            U = 2.0 * float(pot.V(rho))
+        jac = R / (t * t)                     # d rho = -R dt / t^2, t runs 1 -> 0
+        if near_unitarity:
+            b, r = y
+            g = 1.0 - rho * b
+            return [U * g * g * jac,
+                    -2.0 * U * g * (rho * r - rho * rho + b * rho ** 3 / 3.0) * jac]
+        a, q = y
+        return [-U * (rho - a) ** 2 * jac,
+                -2.0 * U * (a - rho) * (q + rho ** 3 / 3.0 - a * rho * rho) * jac]
+
+    start = [inv_a, r0] if near_unitarity else [1.0 / inv_a, r0 / inv_a ** 2]
+    sol = solve_ivp(rhs, (1.0, TAIL_T_END), start, method="DOP853", rtol=1e-12, atol=1e-16)
+    if not sol.success:
+        raise RuntimeError("tail integration failed: " + sol.message)
+    if near_unitarity:
+        return sol.y[0, -1], sol.y[1, -1]
+    a_end, q_end = sol.y[0, -1], sol.y[1, -1]
+    return 1.0 / a_end, q_end / a_end ** 2
+
+
+def outer_slope(pot, E):
+    """u'/u at R of the solution that decays at infinity, potential beyond R
+    included: the Riccati equation y' = 2(V - E) - y^2, integrated inward from
+    far outside, where y = -kappa. Inward is the stable direction: an error at
+    the start shrinks like exp(-2 kappa distance). Without a tail it is -kappa.
+    """
+    kappa = math.sqrt(-2.0 * E)
+    if not getattr(pot, "has_tail", True):
+        return -kappa
+    far = pot.R + 40.0 / kappa
+
+    def rhs(r, y):
+        with np.errstate(over="ignore", under="ignore"):
+            return [2.0 * (float(pot.V(r)) - E) - y[0] * y[0]]
+
+    sol = solve_ivp(rhs, (far, pot.R), [-kappa], method="DOP853", rtol=1e-12, atol=1e-16)
+    if not sol.success:
+        raise RuntimeError("outer integration failed: " + sol.message)
+    return sol.y[0, -1]
+
 # =============================================================================
 #  Negative energy: the bound state
 # =============================================================================
-def bound_energy(pot, guess):
+def bound_energy(pot, guess, with_tail=True):
     """Ground-state energy in code units, bracketed around `guess`.
 
-    Matches onto the decaying exponential: u'(R) + kappa u(R) = 0 with
-    kappa = sqrt(-2E), divided by max(|u|, |u'|, 1) so the residual is order
-    one for every potential. Raw it runs from 1e-2 to 1e21.
+    Matches onto the solution that decays at infinity: u'(R) = y u(R), with
+    y = -kappa if the potential were zero beyond R and y = outer_slope(pot, E)
+    with the tail included. Divided by max(|u|, |u'|, 1) so the residual is
+    order one for every potential. Raw it runs from 1e-2 to 1e21.
     """
     def gap(E):
         r, u, x, h, slope, r_start = numerov(pot, E)
-        kappa = math.sqrt(-2.0 * E)
-        return (slope + kappa * u[-1]) / max(abs(u[-1]), abs(slope), 1.0)
+        y = outer_slope(pot, E) if with_tail else -math.sqrt(-2.0 * E)
+        return (slope - y * u[-1]) / max(abs(u[-1]), abs(slope), 1.0)
 
     return brentq(gap, 1.8 * guess, 0.3 * guess, xtol=1e-15)
 
@@ -553,6 +639,8 @@ SOURCES = {
            "doi:10.1103/PhysRevC.73.044002",
     "[3]": "Cencek et al., J. Chem. Phys. 136, 224303 (2012), "
            "doi:10.1063/1.4712218",
+    "[6]": "Hussein, Li & Wuster, arXiv:0807.2021, Eqs. (24) and (26)",
+    "[7]": "Ouerdane & Jamieson, doi:10.1088/0953-4075/37/18/016, arXiv:physics/0509147",
     "D1":  "For (nn, lj) and (deuteron, mpt) the parameters published in [1] "
            "give r0 = 2.71 and 1.73, while Table 2 of the same paper lists the "
            "targets as 2.70 and 1.70.",
