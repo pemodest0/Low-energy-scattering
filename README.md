@@ -67,17 +67,28 @@ notebooks/1_one_body/        one particle in a central potential
 
 notebooks/2_two_body/        the two-body laboratory
     lab.py                   potentials, Numerov solver, tabulated data
-    test_lab.py              18 checks against closed forms and published tables
+    test_lab.py              21 checks against closed forms and published tables
     two_body_scattering.ipynb
 
 notebooks/3_three_body/      Efimov trimers, zero range, after Lucas Madeira's notes
-    stm.py                   the solver: grid, kernel, matrix, calibration, search
-    test_notes.py            every checkable statement of the notes, recomputed (83)
-    1_solver.ipynb           the solver built by hand, piece by piece, with the
-                             derivation from the Schrodinger equation
-    2_notes_benchmarks.ipynb every benchmark of Sec. 6 of the notes, Figs. 5-7
-    3_beyond_the_notes.ipynb limit cycle, trimer size, finite a, deep dimers,
-                             effective range, recombination
+    stm.py                   the solver: equation, calibration, search, finite a,
+                             observables, and the equation without a cutoff
+    stm.jl                   the same solver in Julia, function by function
+    test_notes.py            every checkable statement of the notes (83);
+                             --julia compares the two languages (16 more)
+    three_body.ipynb         the code walked through piece by piece, every
+                             figure of the three-body section
+
+notebooks/4_39K_potassium/   Efimov trimers in potassium-39, real two-body physics
+    potassium.py             atoms, singlet and triplet potentials, spin channels
+    potassium_pair.py        coupled-channel pair: zero-energy state, scattering
+                             length, exact pair t-matrix at any energy
+    potassium_trimer.py      every three-body equation of the report: separable
+                             model, full pair t-matrix, third atom's spin free
+    test_potassium.py        benchmarks of the main numbers (the long ones need
+                             the pair tables, 40-300 MB each, not shipped)
+    atoms.py                 one-number model of a_- for Cs, Rb, Li and K
+    results/                 every number the work wrote
 
 harmonic_trap/
     accordion.py             lattice, exact bands, two-dimensionality test,
@@ -89,6 +100,8 @@ harmonic_trap/
 theory_notes/
     Theory_and_Implementation.pdf every function and every constant explained;
                                   Part I two bodies, Part II three bodies
+    three_bodies/three_bodies.pdf the three-body report: zero range, potassium-39,
+                                  other atoms (source three_bodies.tex, one file)
 ```
 
 Each notebook needs only the `.py` file sitting next to it, or nothing at all.
@@ -102,8 +115,10 @@ python notebooks/2_two_body/test_lab.py                      # the checks
 jupyter lab harmonic_trap/accordion.ipynb                       # seconds, Run All
 python harmonic_trap/test_accordion.py                       # its checks
 python notebooks/3_three_body/test_notes.py                  # about 25 s, the notes' checks
-jupyter lab notebooks/3_three_body/2_notes_benchmarks.ipynb  # about 1 min, Run All
-jupyter lab notebooks/3_three_body/3_beyond_the_notes.ipynb  # about 5 min, Run All
+python notebooks/3_three_body/test_notes.py --julia          # plus Python against Julia (Julia >= 1.9)
+jupyter lab notebooks/3_three_body/three_body.ipynb          # about 3 min, Run All
+python notebooks/4_39K_potassium/atoms.py                    # seconds, a_- for four atoms
+python notebooks/4_39K_potassium/test_potassium.py quick     # minutes; "long" needs the pair tables
 ```
 
 ## How it is verified
@@ -118,14 +133,18 @@ an analytic condition, or a published table.
 | bound state | `k cot(kR) = -kappa` | 3e-10 |
 | `r0/R` at the poles of `a` | exact prediction, Fig. 6 | 1.0000000000 |
 | node counts, 12 cases | Table 2 | exact |
-| tuning, 12 cases | Tables 3 and 4 | 9 within 0.2% |
+| tuning, 12 cases | Tables 3 and 4 | 10 within about 0.2% |
 | helium dimer, 4 potentials | Motovilov *et al.*, Table I | see below |
 | each Aziz minimum | its own `(rm, -eps)` | 1e-9 |
 | the grid ends exactly on `R` | 120 reduced masses | exact |
 | physics under `r -> r/L` | four rescalings | 1e-12 |
-| every number since the last run | recorded values | 1e-12 |
+| every number since the last run | recorded values | 1e-12 (`1/a` times `r0`, never `a` alone) |
 | grid convergence | halving the points | no change beyond 1e-6 |
+| Pöschl-Teller at unitarity | `r0 = 2/mu`, `1/a = 0`, closed form | 1e-11 |
+| the potential beyond `R` | first order of Ouerdane & Jamieson, Eqs. (14)-(15) | 1e-5 |
 | lattice band structure | `2 sqrt(s)` as `s` grows | asymptotic, see notebook |
+| three bodies, every checkable statement | L. Madeira's notes, Tables 1 to 3, Fig. 7 | 83 of 83 |
+| three bodies, Python against Julia | 16 numbers from both codes | 1e-12 (recombination 1e-7) |
 
 The helium row is the one that costs nothing and proves the most, because no
 parameter in it was fitted here. Published parameters go in, published numbers
@@ -149,7 +168,11 @@ drifted instead of converging, because its hard core and its tail differ by five
 orders of magnitude in scale, and a logarithmic grid fixed it. The endpoint
 check found a silent one: `exp(log(R))` does not always return `R`, so for 14%
 of reduced masses the last grid point fell outside the potential and the answer
-was wrong in the seventh figure instead of the tenth.
+was wrong in the seventh figure instead of the tenth. And the Pöschl-Teller
+closed form at unitarity showed what cutting the potential at `R` costs: the
+tails never end, so the part beyond `R` is now added by the variable phase
+equations (`lab.tail`), which closes that check from 1e-6 to 1e-11 and makes the
+Lennard-Jones `r0` independent of where the potential is cut (it moved by 1e-3).
 
 The lattice row is of the same kind. The harmonic formula for the axial
 frequency is an approximation, and the notebook plots how far off it is against
