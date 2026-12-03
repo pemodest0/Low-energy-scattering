@@ -1,18 +1,21 @@
 % Three bodies, report for L. Madeira: pdflatex three_bodies.tex (twice).
-% The code is in ../../notebooks/3_three_body and ../../notebooks/4_39K_potassium, not reprinted here.
+% Only the zero-range solver of the notes and the tests agreed on 12 November. The code is in
+% ../../notebooks/3_three_body, not reprinted here.
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
+\usepackage{lmodern}
 \usepackage[margin=2.4cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
 \hypersetup{pdftitle={Three bodies: Efimov trimers},pdfauthor={Pedro Henrique Gesualdo Modesto}}
 
 \title{\vspace{-1.5cm}\textbf{Three bodies: Efimov trimers}\\[6pt]
-       \large The zero-range solver of the notes, and the step to potassium-39}
+       \large The zero-range solver of the notes}
 \author{Pedro Henrique Gesualdo Modesto\\
         \small São Carlos Institute of Physics --- University of São Paulo}
 \date{\today}
@@ -21,23 +24,40 @@
 \maketitle
 
 \begin{abstract}
-\noindent Section~\ref{sec:three} is what the notes~\cite{madeira3b} asked for: the zero-range solver, every checkable
-statement of the notes reproduced, and the tests agreed on 12 November (the tower and its limit cycle, the trimer in
-momentum and its size, and the width $\eta$). Section~\ref{sec:k39} puts the calibrated potassium-39 pair into the same
-equation, as agreed, and Sec.~\ref{sec:atoms} tests the simplest version of that model on other atoms. Section~\ref{sec:full}
-is the one step taken beyond what was planned, the full pair $t$-matrix, and Sec.~\ref{sec:open} lists the questions for
-the meeting.
+\noindent This report covers only what the notes~\cite{madeira3b} ask for and the tests agreed on 12 November: the
+zero-range solver, every checkable statement of the notes, Fig.~7 redrawn, the tower and its limit cycle, the trimer
+in momentum and its size, and the width $\eta$. Table~\ref{tab:asked} says where each item stands.
 \end{abstract}
 
 % ======================================================================
+\section{What was asked, and where it stands}
+
+\begin{table}[htbp]\centering\small
+\begin{tabular}{@{}>{\raggedright}p{4.2cm}>{\raggedright}p{9.3cm}l@{}}
+\toprule
+asked & result & where \\
+\midrule
+Solver of the notes (Secs.~2--5) & \texttt{stm.py}; the same solver in Julia, \texttt{stm.jl}, agrees to $10^{-12}$ & \ref{sec:solver} \tabularnewline
+Every checkable statement of the notes & 83 of 83 reproduced (\texttt{test\_notes.py}), Tables~1--3 to every printed digit & \ref{sec:bench} \tabularnewline
+Fig.~7 of the notes & redrawn with the same settings and axes; agrees point by point to the precision of the drawing & \ref{sec:cycle} \tabularnewline
+Tower in the limit, limit cycle (12 Nov.) & $H(\lambda_0\Lambda) \simeq H(\Lambda)$, the three values of the notes reproduced; poles one period apart; physical states move by less than $10^{-8}$ across a pole & \ref{sec:cycle} \tabularnewline
+Trimer from the eigenstates, momentum and position (12 Nov.) & in momentum all states fall on one curve to $2\times10^{-5}$; in position $\langle R^2\rangle\kappa_n^2 = 0.670838 = (1+s_0^2)/3$ for every state & \ref{sec:size} \tabularnewline
+Relate $a$ to the width $\eta$ (12 Nov.) & complex three-body parameter, same relative width for every trimer; recombination vanishes at $a\kappa = 0.31648\,\lambda_0^n$ and follows the analytic rate to $5\times10^{-4}$ & \ref{sec:eta} \tabularnewline
+\bottomrule
+\end{tabular}
+\caption{The items of the notes and of the meeting of 12 November.}
+\label{tab:asked}
+\end{table}
+
+% ======================================================================
 \section{The zero-range solver}
-\label{sec:three}
+\label{sec:solver}
 
 \paragraph{Where things are.} Repository folder \texttt{notebooks/3\_three\_body/}: \texttt{stm.py} is the solver,
 \texttt{stm.jl} the same solver in Julia, \texttt{test\_notes.py} recomputes every checkable statement of the notes, and
 \texttt{three\_body.ipynb} walks through the code in the order of this section and draws its figures. Equation numbers in
 square brackets, like [4.45], are those of the notes. Units: $\hbar = m = \kappa_* = 1$, so a trimer bound by $B = \kappa^2$
-has size $\sim 1/\kappa$ and lives at momenta $\sim\kappa$; that picture, size against momentum, is used throughout.
+has size $\sim 1/\kappa$ and lives at momenta $\sim\kappa$.
 
 % ----------------------------------------------------------------------
 \subsection{Why a three-body number is needed}
@@ -86,23 +106,43 @@ rise for the shallowest states, which appears when a state's momentum reaches th
 \end{figure}
 
 % ----------------------------------------------------------------------
-\subsection{The tower and its limit cycle}
+\subsection{The tower and its limit cycle: Fig.~7 of the notes}
+\label{sec:cycle}
 
-Test asked: hold $B_*$ fixed and let the cutoff grow; the three-body term must then run, and it must repeat. It does
-(Fig.~\ref{fig:running}): multiplying $\Lambda$ by $\lambda_0$ brings the same short-distance phase back, so
-$H(\lambda_0\Lambda) \simeq H(\Lambda)$, and the values of the notes one period apart are reproduced. The jumps of $H$ are
-not divergent energies: each is the cutoff at which a new, artificial deep state enters the matrix from above, while
-the physical states move by less than $10^{-8}$. This is Fig.~7 of the notes.
+Test asked: hold $B_*$ fixed and let the cutoff grow; the three-body term must then run, and it must repeat.
+Figure~\ref{fig:running} is Fig.~7 of the notes redrawn with our solver, with the same settings (121 cutoffs from
+$\Lambda = 100$ to $100\lambda_0^3$, $N = 240$, $p_{\min} = 10^{-9}$) and the same axes. Point by point it agrees with the
+curve printed in the notes to the precision of the drawing (at most $2.4\times10^{-4}$ in $H$, next to the poles). Over the
+sweep the reference eigenvalue stays at 1 to $2.2\times10^{-15}$ (notes: below $2.4\times10^{-15}$).
+
+Multiplying $\Lambda$ by $\lambda_0$ brings the same short-distance phase back, so $H(\lambda_0\Lambda) \simeq H(\Lambda)$:
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\Lambda$ & $H$, notes & $H$, ours \\
+\midrule
+100 & 0.2296002617 & 0.229600261724 \\
+$100\lambda_0 = 2269.43826$ & 0.2296488101 & 0.229648810091 \\
+$100\lambda_0^2 = 51503.50014$ & 0.2296489044 & 0.229648904365 \\
+\bottomrule
+\end{tabular}
+\end{center}
+The poles are one period apart to the resolution of the sweep. A pole of $H$ is not a divergent energy: it is the
+cutoff at which a new, artificial deep state enters the matrix from above, while the states at and below $B_*$ move by
+less than $10^{-8}$. Changing $N$ from 240 to 360 and $p_{\min}$ from $10^{-9}$ to $10^{-11}$ changes $H$ by less than
+$4\times10^{-13}$ at $\Lambda = 10^2$, $10^4$ and $10^6$ (notes: below $10^{-12}$).
 
 \begin{figure}[htbp]\centering
-  \includegraphics[width=0.6\textwidth]{figures/three_body_running.pdf}
-  \caption{The three-body coupling $H$ that keeps $B_*$ fixed, against $\ln\Lambda$ in units of one period
-  $\ln\lambda_0$. The pattern repeats each period: a limit cycle (Fig.~7 of the notes).}
+  \includegraphics[width=\textwidth]{figures/three_body_running.pdf}
+  \caption{Fig.~7 of the notes, redrawn with \texttt{stm.py} (\texttt{make\_figures.py}): the three-body coupling that
+  keeps $B_*$ fixed. Each horizontal unit is one expected period $\lambda_0$; the branches are not joined across the
+  poles.}
   \label{fig:running}
 \end{figure}
 
 % ----------------------------------------------------------------------
 \subsection{The trimer in momentum, and its size}
+\label{sec:size}
 
 Test asked: show what a trimer looks like. The eigenvector gives $\chi$ at the nodes, and the equation itself gives it
 anywhere in between. In momentum each trimer is a single bump at $p \approx 1.2\,\kappa_n$ (Fig.~\ref{fig:momentum}).
@@ -127,6 +167,7 @@ convention with you.
 
 % ----------------------------------------------------------------------
 \subsection{The width $\eta$}
+\label{sec:eta}
 
 Test asked: relate $a$ to the width $\eta$. The same letter appears in two places, and they are one parameter.
 
@@ -142,7 +183,7 @@ follows each state in the complex plane: with $\eta_* = 0.15$ every state has th
 neighbouring states is still the real number $\lambda_0^{-2}$, to $4\times10^{-10}$.
 
 \emph{In experiment.} The same $\eta_*$ is what sets the width of the loss peak at $a_-$ in three-body recombination;
-experiments quote it as $\eta_-$ (for example $0.27(6)$ at 402.74\,G, Etrych \emph{et al.}~\cite{etrych}). The solver's
+experiments quote it as $\eta_-$. The solver's
 recombination rate, computed from the same equation with a source at zero energy, follows Petrov's analytic expression
 (as given by Braaten and Hammer) to $5\times10^{-4}$ without deep dimers and $1.3\times10^{-3}$ with them, and vanishes at
 $a\kappa = 0.31648\,\lambda_0^n$ (0.32 in Braaten and Hammer, Eq.~(232)).
@@ -153,7 +194,7 @@ $a\kappa = 0.31648\,\lambda_0^n$ (0.32 in Braaten and Hammer, Eq.~(232)).
 To reach experiment one needs the trimers at finite $a$, where they are born and die. Keeping the $H$ fitted at
 unitarity and moving only $1/a$, each branch meets the three-atom threshold at $a_-$ and the atom-dimer threshold at
 $a_*$. For $a > 0$ the physics is in the small distance to the atom-dimer threshold, so the search is done directly in
-that distance and never subtracts two nearly equal numbers. Table~3 of the notes is reproduced to every printed digit.
+that distance and never subtracts two nearly equal numbers. Table~3 of the notes is reproduced to every printed digit (Table~\ref{tab:bench}).
 On the shallowest branch $a_-\kappa = -1.5076300$ and $a_*\kappa = 0.07076453$, against the universal $-1.50763$ and
 $0.0707645087$~\cite{bh}, Eq.~(200).
 
@@ -175,134 +216,44 @@ and the subtraction energy plays the role the cutoff played for the deepest stat
   \label{fig:cycle}
 \end{figure}
 
-\texttt{test\_notes.py} recomputes 83 statements of the notes (from $s_0$ to Tables~1--3 and Fig.~7), each to half a unit
-of its last printed digit, and all 83 are reproduced; with \texttt{-{}-julia} it recomputes sixteen numbers in both
-languages, which agree to $10^{-12}$ (the recombination rate to $10^{-7}$).
+% ----------------------------------------------------------------------
+\subsection{Every checkable statement of the notes}
+\label{sec:bench}
 
-% ======================================================================
-\section{Potassium-39: the calibrated pair in the three-body equation}
-\label{sec:k39}
+\texttt{test\_notes.py} recomputes 83 statements of the notes, from $s_0$ to Tables~1--3 and Fig.~7, each to half a unit of
+its last printed digit. All 83 are reproduced. With \texttt{-{}-julia} it recomputes sixteen of them in both languages,
+which agree to $10^{-12}$. Table~\ref{tab:bench} shows the main numbers; the full list is the output of the script.
 
-\paragraph{Why.} The zero-range solver needs one three-body number from outside. In an atom it is not free: the
-interaction fixes it, and for $^{39}$K it has been measured at five Feshbach resonances (Etrych \emph{et al.}~\cite{etrych},
-Table~III; 33.58\,G by Chapurin \emph{et al.}~\cite{chapurin}). So the plan agreed was: put the real potassium pair into
-the same three-body equation and see whether $a_-$ comes out. Code: \texttt{notebooks/4\_39K\_potassium/}.
-
-\paragraph{Units.} Lengths in $r_{\rm vdW} = \tfrac12(mC_6/\hbar^2)^{1/4}$ (64.61\,bohr for $^{39}$K), energies in
-$E_{\rm vdW} = \hbar^2/(mr_{\rm vdW}^2)$. A resonance is broad or narrow according to its strength $s_{\rm res}$.
-
-\subsection{The pair}
-
-Two atoms in the hyperfine states of the experiment, with every spin channel of the same total projection (five
-channels at 402.74\,G), the singlet and triplet potentials of Falke \emph{et al.}~\cite{falke}, and the hyperfine and Zeeman
-terms. Before using it in three bodies it is checked against the resonance as measured (Etrych \emph{et al.}, Tables~III
-and~IV):
-\begin{center}\small
-\begin{tabular}{@{}lccc@{}}
+\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
 \toprule
-402.74\,G & ours & coupled-channel theory~\cite{etrych} & experiment~\cite{etrych} \\
+notes & quantity & notes & ours \\
 \midrule
-background scattering length $a_{\rm bg}$ (bohr) & $-29.49$ & $-29.52$ & $-29.3(3)$ \\
-width $\Delta$ (G) & $-51.34$ & $-51.29$ & \\
-$a_{\rm bg}\Delta$ (bohr G) & 1514 & 1514 & 1530(20) \\
-effective range near the pole (bohr) & 136.2 & 136 & \\
+Eq.~(3.39) & $s_0$ & 1.006237825103 & 1.006237825103 \\
+Eq.~(3.52) & $\lambda_0^2$ & 515.035001385 & 515.035001385 \\
+Table~1 & $B_1/B_*$, $\Lambda = 100$ & $1.941416635\times10^{-3}$ & $1.9414166348\times10^{-3}$ \\
+Table~1 & $B_2/B_*$ & $3.769484100\times10^{-6}$ & $3.7694840997\times10^{-6}$ \\
+Table~1 & error of $n = 1$, $n = 2$ (\%) & 0.010248, 0.010268 & 0.0102481, 0.0102680 \\
+Sec.~6.1 & $B_0/B_1$, $\Lambda = 100$ and 400 & 515.087788, 515.037049 & 515.0877880, 515.0370489 \\
+Table~2 & error (\%), $n = 6$, $N = 240$, $p_{\min} = 10^{-9}$ & 0.173015 & 0.1730150 \\
+Table~2 & error (\%), $n = 10$, $N = 400$, $p_{\min} = 10^{-14}$ & 2.90299 & 2.902990 \\
+Table~2 & error (\%), $n = 10$, $N = 400$, $p_{\min} = 10^{-16}$ & 0.010271 & 0.0102711 \\
+Sec.~6.2 & states within 1\%, two grids & 6, 9 & 6, 9 \\
+Sec.~6.4 & $H$, $\Lambda = 100$ & 0.2296002617 & 0.229600261724 \\
+Sec.~7.5 & $H$, $\Lambda = 400$, $p_{\min} = 10^{-13}$ & $-1.8848984489$ & $-1.88489844889$ \\
+Table~3 & $B/B_*$, $n = 0$, $\gamma = -0.310003$ & 0.42635214 & 0.426352144 \\
+Table~3 & $B/B_*$, $n = 0$, $\gamma = +0.228287$ & 1.52240983 & 1.522409828 \\
+Table~3 & $B/B_*$, $n = 1$, $\gamma = -0.013640$ & $8.27428\times10^{-4}$ & $8.274280\times10^{-4}$ \\
+Table~3 & $B/B_*$, $n = 1$, $\gamma = +0.010363$ & $2.9915206\times10^{-3}$ & $2.99152062\times10^{-3}$ \\
 \bottomrule
 \end{tabular}
-\end{center}
-The pole sits 0.25\,G below the measured position; this does not matter, because the three-body calculation is set by the
-scattering length, not by the field.
-
-\subsection{The separable model}
-
-The simplest way to use this pair in the three-body equation is to keep one shape for it,
-$t(k,k';z) \approx g(k)\,\tau(z)\,g(k')$, with $g$ the zero-energy form factor (Ernst--Shakin--Thaler type), every closed channel
-kept inside $\tau(z)$. The equation is then the zero-range one with $g$ in place of the contact. It gives
-\begin{center}\small
-\begin{tabular}{@{}lccccc@{}}
-\toprule
-resonance (G) & 33.58 & 402.74 & 472.33 & 561.14 \\
-\midrule
-separable model, $a_-$ ($r_{\rm vdW}$) & $-13.56$ & $-13.37$ & $-13.35$ & $-13.56$ \\
-experiment~\cite{etrych,chapurin} & $-14.05(17)$ & $-12.8(6)$ & $-13.0(5)$ & $-12.5(5)$ \\
-\bottomrule
-\end{tabular}
-\end{center}
-within 3--8\% everywhere, with nothing fitted. Section~\ref{sec:full} asks whether this agreement can be trusted.
+\caption{The main numbers of the notes recomputed by \texttt{test\_notes.py} (83 of 83 reproduced).}
+\label{tab:bench}
+\end{table}
 
 % ======================================================================
-\section{Other atoms, with the simplest model}
-\label{sec:atoms}
-
-As agreed, the model was tested on the clearest other cases. In van der Waals units the pair is the same for every
-alkali atom; what changes from resonance to resonance is how broad it is, $s_{\rm res}$ (Chin \emph{et al.}~\cite{chin},
-Table~IV; Etrych~\cite{etrych} for $^{39}$K). The model is a Lennard-Jones pair at unitarity giving the form factor, one
-separable term, and the resonance width through $R^* = \bar a/s_{\rm res}$: one number per resonance, nothing fitted
-(\texttt{atoms.py}).
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=0.62\textwidth]{figures/three_body_atoms.pdf}
-  \caption{$a_-$ against resonance strength $s_{\rm res}$ (narrow resonances on the left). Line: the one-number model,
-  computed at 36 values of $s_{\rm res}$; it is flat at $-10.08$ for broad resonances and grows like $1/s_{\rm res}$ for narrow
-  ones, $a_- \simeq -10.08 - 7.4/s_{\rm res}$, that is $-7.7R^*$ on top of the broad value. Dotted: the narrow-resonance limit
-  $a_- = -10.9R^*$ quoted by van de Kraats \emph{et al.}~\cite{kraats22}. Points: measured values with their errors.
-  For broad and intermediate resonances the model sits within 0.5--17\% of experiment; at the two narrow ones
-  ($^{39}$K at 162\,G, $s_{\rm res} = 1.1$, and $^7$Li, 0.80) experiment does not follow the $1/s_{\rm res}$ growth at all.}
-  \label{fig:atoms}
-\end{figure}
-
-The model is within one error bar at 4 of the 11 resonances. Its shape is simple: a narrow resonance adds the length
-$R^* = \bar a/s_{\rm res}$ to the pair, so $|a_-|$ grows like $1/s_{\rm res}$ once $R^*$ is comparable to $r_{\rm vdW}$. Experiment
-does not: at the two narrow resonances $a_-$ stays near $-8$ to $-12$, where the model predicts $-17$ and $-19$. It fails
-exactly where the resonance is narrow, and always in the same direction. For $^7$Li, van de Kraats \emph{et al.}~\cite{kraats23,kraats} show
-that letting the third atom's spin change takes $a_-$ from $-40.5$ to $-8.79\,r_{\rm vdW}$, close to experiment: at narrow
-resonances the spin structure of three atoms, absent from this model, is the missing physics. The model's own
-systematic uncertainty, from the inner shape of the potential, is about 7\%.
-
-% ======================================================================
-\section{One step beyond: the full pair $t$-matrix}
-\label{sec:full}
-
-\paragraph{Why.} The separable model keeps one shape for the pair at every energy. A pair with deep bound states
-(potassium has 18 inside the relevant range) is not one shape, and its agreement with experiment could be a
-compensation. The test is to put the full pair $t$-matrix, computed exactly at every energy the third atom leaves the
-pair, into the same equation; this is also what Secker \emph{et al.}~\cite{secker} did, so their values are the benchmark.
-
-\paragraph{How.} The pair $t$-matrix is computed from the coupled radial equations (all channels at once, one sparse
-factorization per energy). Its poles, the deep dimers, are taken out and integrated exactly (principal value plus
-$-i\pi$ times the residue): this is how the trimers acquire their width $\eta$. The smooth remainder is expanded in
-separable terms.
-
-\paragraph{A lesson about truncation.} For a long time this calculation disagreed with the published one by 16\%. The
-reason was the expansion: 4, 8 and 10 terms gave the same answer, and it was wrong; the right answer needs every term
-(Fig.~\ref{fig:trunc}). Untruncated, the calculation reproduces the published values: $-14.07$ against $-14.19\,r_{\rm vdW}$
-with their Lennard-Jones potentials, and $-14.5$ against $-14.52$ with the realistic ones at 33.58\,G, close to the
-measured $-14.05(17)$.
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=\textwidth]{figures/three_body_truncation.pdf}
-  \caption{The false plateau. Left: a square well with two deep dimers; the eigenvalue nearest 1 stays at the same
-  wrong value from 4 to 10 terms, jumps at 12 and settles at the published value. Right: $a_-$ at 33.58\,G against the
-  number of terms; only the untruncated calculation (350 terms) meets the published $-14.19$ and $-14.52$.}
-  \label{fig:trunc}
-\end{figure}
-
-\paragraph{402.74\,G.} The same calculation gives $a_- = -20.7\,r_{\rm vdW}$ (spectator grid converged), against
-$-12.8(6)$ measured, while the separable model gave $-13.37$. The pair itself was checked above, so the difference is
-in the three-body treatment. In the published calculation, at the analogous high-field resonance of $^{39}$K (560.72\,G,
-Secker \emph{et al.}, Table~III), only s-wave pairs give $-27.2$, and the value reaches $-14.0$ only when the third atom's
-spin is free and pair partial waves up to $\ell = 8$ are included. That calculation is set up and running for 402.74\,G;
-it is not yet a result.
-
-% ======================================================================
-\section{Questions for the meeting}
-\label{sec:open}
-\begin{enumerate}\itemsep2pt
-  \item The factor 2 in Braaten and Hammer's Eq.~(161): is the convention as read here?
-  \item Is the zero-range part complete as asked, or is something missing (for example the trimer in position)?
-  \item 402.74\,G: pursue the full calculation (spin free and partial waves, heavy), or move to the next planned step,
-        calibrating the two-body potentials against Table~III of Etrych \emph{et al.} and building families of potentials
-        across $1/a$?
-\end{enumerate}
+\section{Question for the meeting}
+The factor 2 in Braaten and Hammer's Eq.~(161) (Sec.~\ref{sec:size}): is the convention as read here?
 
 \begin{thebibliography}{99}
 \bibitem{madeira3b}
@@ -314,30 +265,5 @@ it is not yet a result.
   L.~Madeira, T.~Frederico, S.~Gandolfi, L.~Tomio and M.~T.~Yamashita, \emph{Quantum Monte Carlo studies of a
   trimer scaling function with microscopic two- and three-body interactions}, Phys.\ Rev.\ A \textbf{104},
   033301 (2021).
-\bibitem{etrych}
-  J.~Etrych, G.~Martirosyan, A.~Cao, J.~A.~P.~Glidden, L.~H.~Dogra, J.~M.~Hutson, Z.~Hadzibabic and C.~Eigen,
-  \emph{Pinpointing Feshbach resonances and testing Efimov universalities in $^{39}$K}, Phys.\ Rev.\ Research
-  \textbf{5}, 013174 (2023).
-\bibitem{chapurin}
-  R.~Chapurin \emph{et al.}, \emph{Precision test of the limits to universality in few-body physics}, Phys.\ Rev.\ Lett.\
-  \textbf{123}, 233402 (2019).
-\bibitem{falke}
-  S.~Falke \emph{et al.}, \emph{Potassium ground-state scattering parameters and Born--Oppenheimer potentials from
-  molecular spectroscopy}, Phys.\ Rev.\ A \textbf{78}, 012503 (2008).
-\bibitem{secker}
-  T.~Secker, J.-L.~Li, P.~M.~A.~Mestrom and S.~J.~J.~M.~F.~Kokkelmans, \emph{The multichannel nature of three-body
-  recombination for ultracold $^{39}$K}, Phys.\ Rev.\ A \textbf{103}, 022825 (2021).
-\bibitem{chin}
-  C.~Chin, R.~Grimm, P.~Julienne and E.~Tiesinga, \emph{Feshbach resonances in ultracold gases}, Rev.\ Mod.\ Phys.\
-  \textbf{82}, 1225 (2010).
-\bibitem{kraats22}
-  J.~van de Kraats, D.~J.~M.~Ahmed-Braun, J.-L.~Li and S.~J.~J.~M.~F.~Kokkelmans, \emph{Efimovian three-body potential
-  from broad to narrow Feshbach resonances}, arXiv:2210.14200.
-\bibitem{kraats23}
-  J.~van de Kraats, D.~J.~M.~Ahmed-Braun, J.-L.~Li and S.~J.~J.~M.~F.~Kokkelmans, \emph{Emergent inflation of the Efimov
-  spectrum under three-body spin-exchange interactions}, arXiv:2309.13128.
-\bibitem{kraats}
-  J.~van de Kraats and S.~J.~J.~M.~F.~Kokkelmans, \emph{Accurate simulation of Efimov physics in ultracold atomic gases
-  with realistic three-body multichannel interactions}, arXiv:2405.03504 (2024).
 \end{thebibliography}
 \end{document}

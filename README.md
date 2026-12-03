@@ -83,7 +83,7 @@ notebooks/4_39K_potassium/   Efimov trimers in potassium-39, real two-body physi
     potassium.py             atoms, singlet and triplet potentials, spin channels
     potassium_pair.py        coupled-channel pair: zero-energy state, scattering
                              length, exact pair t-matrix at any energy
-    potassium_trimer.py      every three-body equation of the report: separable
+    potassium_trimer.py      three-body equations with the potassium pair: separable
                              model, full pair t-matrix, third atom's spin free
     test_potassium.py        benchmarks of the main numbers (the long ones need
                              the pair tables, 40-300 MB each, not shipped)
@@ -100,8 +100,9 @@ harmonic_trap/
 theory_notes/
     Theory_and_Implementation.pdf every function and every constant explained;
                                   Part I two bodies, Part II three bodies
-    three_bodies/three_bodies.pdf the three-body report: zero range, potassium-39,
-                                  other atoms (source three_bodies.tex, one file)
+    three_bodies/three_bodies.pdf the three-body report: the zero-range solver of the
+                                  notes and the tests of 12 November (source
+                                  three_bodies.tex; Fig. 7 drawn by make_figures.py)
 ```
 
 Each notebook needs only the `.py` file sitting next to it, or nothing at all.
