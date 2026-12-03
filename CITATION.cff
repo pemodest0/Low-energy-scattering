@@ -5,18 +5,15 @@ type: software
 abstract: >-
   Numerical laboratory for cold atoms at low energy. Two-body universality from
   the scattering length and the effective range, checked against closed forms
-  and published tables; and the harmonic trap that holds the atoms, including
-  the design calculation for an accordion optical lattice and the conditions
-  for a two-dimensional gas.
+  and published tables; and three bosons with zero-range interactions, the
+  Efimov trimers.
 keywords:
   - cold atoms
   - low-energy scattering
   - scattering length
   - effective range
-  - Bose-Einstein condensate
-  - harmonic trap
-  - optical lattice
-  - two-dimensional gas
+  - Efimov trimers
+  - three-body problem
 license: MIT
 authors:
   - family-names: "Gesualdo Modesto"
@@ -52,22 +49,3 @@ references:
     volume: 13
     start: 33
     year: 2001
-  - type: article
-    title: "Collective excitations of a trapped Bose-condensed gas"
-    authors:
-      - family-names: "Stringari"
-        given-names: "S."
-    journal: "Physical Review Letters"
-    volume: 77
-    start: 2360
-    year: 1996
-    url: "https://arxiv.org/abs/cond-mat/9603126"
-  - type: article
-    title: "Finite size effects on the collective oscillations of a trapped Bose gas"
-    authors:
-      - family-names: "Zambelli"
-        given-names: "F."
-      - family-names: "Stringari"
-        given-names: "S."
-    year: 2001
-    url: "https://arxiv.org/abs/cond-mat/0107464"

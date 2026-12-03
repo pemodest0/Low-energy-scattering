@@ -4,8 +4,8 @@
 
 Numerical laboratory for cold atoms at low energy, built during my MSc at the
 São Carlos Institute of Physics (IFSC-USP). Two stages so far: the two-body
-problem, where only two numbers survive, and the harmonic trap that holds the
-atoms while you look at them.
+problem, where only two numbers survive, and three bodies, where one more number
+is needed and the Efimov trimers appear.
 
 ## Stage one — two-body universality
 
@@ -25,38 +25,15 @@ tuned parameters are of course all different; only `(a, r0)` is shared.
 This part reproduces Macêdo-Lima & Madeira, *Rev. Bras. Ensino Fís.* **45**,
 e20230079 (2023), and checks itself against the closed forms published there.
 
-## Stage two — the harmonic trap and the road to two dimensions
+## Stage two — three bodies, zero range
 
-A trapped gas never sees the free-space problem alone: it sees the trap too.
-Three frequencies set the shape of the cloud, and two different means of those
-three show up in different places — the geometric mean in the critical
-temperature and the counting of states, the quadratic mean in the symmetric
-sector of the collective excitations. Squeezing one direction hard enough with
-an optical lattice turns the gas two-dimensional, which is a different physical
-world: no condensate in the usual sense, and superfluidity arriving through the
-Berezinskii-Kosterlitz-Thouless transition instead.
-
-`harmonic_trap/accordion.ipynb` is the design calculation for that squeeze. You
-give it the beam parameters and it returns the lattice period, the axial
-frequency from the exact band structure (and how far the usual harmonic formula
-is off), the three trap frequencies with the resulting cloud shape, whether the
-gas is actually two-dimensional, and the effective in-plane interaction. It is
-self-contained — `numpy`, `scipy`, `matplotlib` and the `accordion.py` next to
-it — and only one cell needs editing.
-
-It also says which resonance to look for when calibrating the lattice depth by
-amplitude modulation, and why that peak is not the trap frequency: modulating
-the depth keeps the potential symmetric, so the drive only connects states of
-the same parity and the resonance is the transition to the second band, not the
-first. Reading that peak as the trap frequency is wrong by nearly a factor of
-two.
-
-Everything inside that needs confirming against a source is flagged where it is
-used: the modelled polarizability (the notebook prints its own static limit so
-you can compare it with the published value for potassium), the Feshbach
-parameters, the constant in the Berezinskii-Kosterlitz-Thouless criterion, and
-the range in which the weak-confinement form of the two-dimensional coupling
-still holds.
+Three identical bosons with contact interactions. The Skorniakov-Ter-Martirosian
+equation needs, besides `a`, one three-body number; once it is fixed by one
+trimer, every other trimer is a prediction, and they form a tower with ratio
+515.035 between neighbours. This part follows Lucas Madeira's notes *From the
+Three-Body Schrödinger Equation to an Efimov Trimer Solver*: the solver in Python
+and in Julia, every checkable statement of the notes recomputed (83 of 83), and
+the running of the three-body coupling with the cutoff (Fig. 7 of the notes).
 
 ## Contents
 
@@ -90,13 +67,6 @@ notebooks/4_39K_potassium/   Efimov trimers in potassium-39, real two-body physi
     atoms.py                 one-number model of a_- for Cs, Rb, Li and K
     results/                 every number the work wrote
 
-harmonic_trap/
-    accordion.py             lattice, exact bands, two-dimensionality test,
-                             Gaussian beam carried lens by lens (ABCD)
-    test_accordion.py        8 checks against Mathieu values and closed forms
-    accordion.ipynb          accordion lattice design: period, frequencies,
-                             cloud shape, two-dimensionality, interaction
-
 theory_notes/
     Theory_and_Implementation.pdf every function and every constant explained;
                                   Part I two bodies, Part II three bodies
@@ -113,8 +83,6 @@ Each notebook needs only the `.py` file sitting next to it, or nothing at all.
 pip install -r requirements.txt
 jupyter lab notebooks/2_two_body/two_body_scattering.ipynb   # about 2 min, Run All
 python notebooks/2_two_body/test_lab.py                      # the checks
-jupyter lab harmonic_trap/accordion.ipynb                       # seconds, Run All
-python harmonic_trap/test_accordion.py                       # its checks
 python notebooks/3_three_body/test_notes.py                  # about 25 s, the notes' checks
 python notebooks/3_three_body/test_notes.py --julia          # plus Python against Julia (Julia >= 1.9)
 jupyter lab notebooks/3_three_body/three_body.ipynb          # about 3 min, Run All
@@ -143,7 +111,6 @@ an analytic condition, or a published table.
 | grid convergence | halving the points | no change beyond 1e-6 |
 | Pöschl-Teller at unitarity | `r0 = 2/mu`, `1/a = 0`, closed form | 1e-11 |
 | the potential beyond `R` | first order of Ouerdane & Jamieson, Eqs. (14)-(15) | 1e-5 |
-| lattice band structure | `2 sqrt(s)` as `s` grows | asymptotic, see notebook |
 | three bodies, every checkable statement | L. Madeira's notes, Tables 1 to 3, Fig. 7 | 83 of 83 |
 | three bodies, Python against Julia | 16 numbers from both codes | 1e-12 (recombination 1e-7) |
 
@@ -174,21 +141,6 @@ closed form at unitarity showed what cutting the potential at `R` costs: the
 tails never end, so the part beyond `R` is now added by the variable phase
 equations (`lab.tail`), which closes that check from 1e-6 to 1e-11 and makes the
 Lennard-Jones `r0` independent of where the potential is cut (it moved by 1e-3).
-
-The lattice row is of the same kind. The harmonic formula for the axial
-frequency is an approximation, and the notebook plots how far off it is against
-the exact band structure: a few percent for a deep lattice, tens of percent
-below about ten recoil energies. Calibrating a lattice from that formula without
-checking is a quiet way to be wrong.
-
-## References
-
-Beyond the two already named above, the trap and excitation part rests on:
-
-- S. Stringari, *Collective excitations of a trapped Bose-condensed gas*,
-  Phys. Rev. Lett. **77**, 2360 (1996); arXiv:cond-mat/9603126.
-- F. Zambelli and S. Stringari, *Finite size effects on the collective
-  oscillations of a trapped Bose gas*; arXiv:cond-mat/0107464.
 
 ## The cover
 
