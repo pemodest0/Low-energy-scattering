@@ -1,6 +1,5 @@
-% Three bodies, report for L. Madeira: pdflatex three_bodies.tex (twice).
-% Only the zero-range solver of the notes and the tests agreed on 12 November. The code is in
-% ../../notebooks/3_three_body, not reprinted here.
+% The three-body chapter of Theory_and_Implementation on its own: pdflatex three_bodies.tex (twice).
+% The text is ../source/three_body.tex, the same file the full document includes.
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -9,261 +8,35 @@
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
-\usepackage{array}
+\usepackage{listings}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
 \hypersetup{pdftitle={Three bodies: Efimov trimers},pdfauthor={Pedro Henrique Gesualdo Modesto}}
+\graphicspath{{../source/}}
+
+\definecolor{shade}{gray}{0.96}
+\lstset{
+  basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{shade},
+  keywordstyle=\color{blue!60!black}, commentstyle=\color{green!35!black}\itshape,
+  stringstyle=\color{red!60!black}, language=Python, showstringspaces=false,
+  breaklines=true, frame=leftline, framerule=1.2pt, rulecolor=\color{gray!50},
+  xleftmargin=10pt, aboveskip=8pt, belowskip=8pt}
+\newif\ifcomplete
+\newcommand{\privatefile}{none}
 
 \title{\vspace{-1.5cm}\textbf{Three bodies: Efimov trimers}\\[6pt]
-       \large The zero-range solver of the notes}
+       \large Theory and implementation, chapter on three bodies}
 \author{Pedro Henrique Gesualdo Modesto\\
         \small São Carlos Institute of Physics --- University of São Paulo}
 \date{\today}
 
 \begin{document}
 \maketitle
+\tableofcontents
 
-\begin{abstract}
-\noindent This report covers only what the notes~\cite{madeira3b} ask for and the tests agreed on 12 November: the
-zero-range solver, every checkable statement of the notes, Fig.~7 redrawn, the tower and its limit cycle, the trimer
-in momentum and its size, and the width $\eta$. Table~\ref{tab:asked} says where each item stands.
-\end{abstract}
-
-% ======================================================================
-\section{What was asked, and where it stands}
-
-\begin{table}[htbp]\centering\small
-\begin{tabular}{@{}>{\raggedright}p{4.2cm}>{\raggedright}p{9.3cm}l@{}}
-\toprule
-asked & result & where \\
-\midrule
-Solver of the notes (Secs.~2--5) & \texttt{stm.py}; the same solver in Julia, \texttt{stm.jl}, agrees to $10^{-12}$ & \ref{sec:solver} \tabularnewline
-Every checkable statement of the notes & 83 of 83 reproduced (\texttt{test\_notes.py}), Tables~1--3 to every printed digit & \ref{sec:bench} \tabularnewline
-Fig.~7 of the notes & redrawn with the same settings and axes; agrees point by point to the precision of the drawing & \ref{sec:cycle} \tabularnewline
-Tower in the limit, limit cycle (12 Nov.) & $H(\lambda_0\Lambda) \simeq H(\Lambda)$, the three values of the notes reproduced; poles one period apart; physical states move by less than $10^{-8}$ across a pole & \ref{sec:cycle} \tabularnewline
-Trimer from the eigenstates, momentum and position (12 Nov.) & in momentum all states fall on one curve to $2\times10^{-5}$; in position $\langle R^2\rangle\kappa_n^2 = 0.670838 = (1+s_0^2)/3$ for every state & \ref{sec:size} \tabularnewline
-Relate $a$ to the width $\eta$ (12 Nov.) & complex three-body parameter, same relative width for every trimer; recombination vanishes at $a\kappa = 0.31648\,\lambda_0^n$ and follows the analytic rate to $5\times10^{-4}$ & \ref{sec:eta} \tabularnewline
-\bottomrule
-\end{tabular}
-\caption{The items of the notes and of the meeting of 12 November.}
-\label{tab:asked}
-\end{table}
-
-% ======================================================================
-\section{The zero-range solver}
-\label{sec:solver}
-
-\paragraph{Where things are.} Repository folder \texttt{notebooks/3\_three\_body/}: \texttt{stm.py} is the solver,
-\texttt{stm.jl} the same solver in Julia, \texttt{test\_notes.py} recomputes every checkable statement of the notes, and
-\texttt{three\_body.ipynb} walks through the code in the order of this section and draws its figures. Equation numbers in
-square brackets, like [4.45], are those of the notes. Units: $\hbar = m = \kappa_* = 1$, so a trimer bound by $B = \kappa^2$
-has size $\sim 1/\kappa$ and lives at momenta $\sim\kappa$.
-
-% ----------------------------------------------------------------------
-\subsection{Why a three-body number is needed}
-
-To predict a trimer one needs an equation for three particles that uses only what two particles give, $a$. Splitting
-the wave function into one piece per pair turns the Schrödinger equation with contact interactions into an equation
-for a single function of one momentum, the spectator amplitude $\chi(p)$ ([2.49], Skorniakov--Ter-Martirosian). Far
-above the binding scale this equation has no scale left, and its solutions oscillate in $\ln p$:
-\begin{equation}
-  \chi(p) \sim \frac{1}{p^2}\sin\!\big(s_0\ln p + \delta\big), \qquad
-  s_0\cosh\frac{\pi s_0}{2} = \frac{8}{\sqrt3}\sinh\frac{\pi s_0}{6}, \quad s_0 \simeq 1.00624 .
-\end{equation}
-The frequency $s_0$ comes from the two-body physics; the phase $\delta$ does not, and nothing in the two-body physics
-fixes it. Shifting $\ln p$ by $\pi/s_0$ only flips the sign, so the spectrum repeats when every momentum is multiplied
-by $\lambda_0 = e^{\pi/s_0} \simeq 22.7$: the trimers form a tower, $B_n/B_{n+1} = \lambda_0^2 \simeq 515.035$. One three-body
-number fixes the whole tower. The solver supplies it by cutting the momentum integral at $\Lambda$ and adding a constant
-three-body term $H$ [3.53]:
-\begin{equation}
-  \sqrt{\tfrac34 p^2 + \kappa^2}\;\chi(p)
-  = \frac4\pi\int_0^\Lambda dq\,q^2\Big[K_{\rm ex}(p,q,B) + \frac{H(\Lambda)}{\Lambda^2}\Big]\chi(q),
-  \qquad B = \kappa^2 .
-  \label{eq:stm}
-\end{equation}
-$H$ is chosen so that a reference trimer $B_* = 1$ is a solution; every other energy is then a prediction.
-
-\subsection{From the equation to energies}
-
-To find energies one needs Eq.~\eqref{eq:stm} as a finite problem. The integral becomes a Gauss--Legendre sum on
-nodes uniform in $\ln p$ [4.6], because neighbouring trimers live a factor 22.7 apart in momentum. Sharing the weights
-between rows and columns gives a symmetric matrix $S$ [4.21], and a bound state is an eigenvalue of $S$ equal to 1
-[4.30]. The three-body term adds a rank-one matrix, so fixing $H$ takes one linear solve [4.45]; at $\Lambda = 100$ it
-gives $H = 0.2296002617$, as in the notes. Since $B$ enters both sides, the energies are found by scanning $\ln\kappa$,
-following every eigenvalue, and refining each crossing of 1.
-
-Figure~\ref{fig:tower} shows the result. Every state lies on the universal tower, and the error has two clean causes:
-a floor near $10^{-4}$, which is the cutoff (it is the same for neighbouring states and cancels in their ratio), and a
-rise for the shallowest states, which appears when a state's momentum reaches the lowest grid node.
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=0.48\textwidth]{figures/three_body_tower.pdf}\hfill
-  \includegraphics[width=0.48\textwidth]{figures/three_body_errors.pdf}
-  \caption{Left: the reference trimer and ten shallower ones lie on the universal tower $B_n = \lambda_0^{-2n}B_*$
-  ($\Lambda = 100$). Right: relative error of each state for three grids. The flat floor is the cutoff; the rise at the
-  shallow end is the lowest grid node, cured by a lower node and not by more nodes.}
-  \label{fig:tower}
-\end{figure}
-
-% ----------------------------------------------------------------------
-\subsection{The tower and its limit cycle: Fig.~7 of the notes}
-\label{sec:cycle}
-
-Test asked: hold $B_*$ fixed and let the cutoff grow; the three-body term must then run, and it must repeat.
-Figure~\ref{fig:running} is Fig.~7 of the notes redrawn with our solver, with the same settings (121 cutoffs from
-$\Lambda = 100$ to $100\lambda_0^3$, $N = 240$, $p_{\min} = 10^{-9}$) and the same axes. Point by point it agrees with the
-curve printed in the notes to the precision of the drawing (at most $2.4\times10^{-4}$ in $H$, next to the poles). Over the
-sweep the reference eigenvalue stays at 1 to $2.2\times10^{-15}$ (notes: below $2.4\times10^{-15}$).
-
-Multiplying $\Lambda$ by $\lambda_0$ brings the same short-distance phase back, so $H(\lambda_0\Lambda) \simeq H(\Lambda)$:
-\begin{center}\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-$\Lambda$ & $H$, notes & $H$, ours \\
-\midrule
-100 & 0.2296002617 & 0.229600261724 \\
-$100\lambda_0 = 2269.43826$ & 0.2296488101 & 0.229648810091 \\
-$100\lambda_0^2 = 51503.50014$ & 0.2296489044 & 0.229648904365 \\
-\bottomrule
-\end{tabular}
-\end{center}
-The poles are one period apart to the resolution of the sweep. A pole of $H$ is not a divergent energy: it is the
-cutoff at which a new, artificial deep state enters the matrix from above, while the states at and below $B_*$ move by
-less than $10^{-8}$. Changing $N$ from 240 to 360 and $p_{\min}$ from $10^{-9}$ to $10^{-11}$ changes $H$ by less than
-$4\times10^{-13}$ at $\Lambda = 10^2$, $10^4$ and $10^6$ (notes: below $10^{-12}$).
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=\textwidth]{figures/three_body_running.pdf}
-  \caption{Fig.~7 of the notes, redrawn with \texttt{stm.py} (\texttt{make\_figures.py}): the three-body coupling that
-  keeps $B_*$ fixed. Each horizontal unit is one expected period $\lambda_0$; the branches are not joined across the
-  poles.}
-  \label{fig:running}
-\end{figure}
-
-% ----------------------------------------------------------------------
-\subsection{The trimer in momentum, and its size}
-\label{sec:size}
-
-Test asked: show what a trimer looks like. The eigenvector gives $\chi$ at the nodes, and the equation itself gives it
-anywhere in between. In momentum each trimer is a single bump at $p \approx 1.2\,\kappa_n$ (Fig.~\ref{fig:momentum}).
-Plotted against $p/\kappa_n$, all states fall on one curve to $2\times10^{-5}$: they are copies of each other at different
-sizes, which is the tower seen in the wave function. Only the state whose momenta reach $\Lambda$ departs (right panel):
-the cutoff removes every detail smaller than $1/\Lambda$, and a trimer feels it in proportion to $\kappa/\Lambda$.
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=\textwidth]{figures/three_body_momentum.pdf}
-  \caption{The trimer in momentum: $p\,|\chi(p)|$ of four states at $\Lambda = 400$, each normalized to its peak. Left:
-  against $p$, cutoff dashed; each state sits a factor $\lambda_0$ below the previous one. Middle: against
-  $p/\kappa_n$, one curve. Right: difference from the shallowest state; only the state nearest the cutoff departs.}
-  \label{fig:momentum}
-\end{figure}
-
-The size in position follows from the same amplitude: building the three-body wave function [2.15] and averaging
-$R^2 = (r_{12}^2+r_{23}^2+r_{31}^2)/3$ gives $\langle R^2\rangle\kappa_n^2 = 0.670838 = (1+s_0^2)/3$ for every state. This is
-the value implied by the hyperradial wave function $R^{1/2}K_{is_0}(\sqrt2\kappa R)$ of Braaten and Hammer, their
-Eqs.~(153) and (160)~\cite{bh}. Their printed Eq.~(161) is twice this; with $x = \sqrt2\kappa R$ it equals
-$\langle x^2\rangle/\kappa^2$, which suggests the factor $1/2$ of the $\sqrt2$ was dropped there. We would like to confirm the
-convention with you.
-
-% ----------------------------------------------------------------------
-\subsection{The width $\eta$}
-\label{sec:eta}
-
-Test asked: relate $a$ to the width $\eta$. The same letter appears in two places, and they are one parameter.
-
-\emph{Why a width at all.} A real atom has pair bound states far deeper than any trimer. A trimer can then decay into an
-atom and one of these deep dimers, which fly apart with large energy. In the zero-range theory the deep dimers are
-not modelled one by one: their whole effect enters through one more three-body number, $\eta_*$, which makes the
-three-body parameter complex, $\kappa_* \to \kappa_* e^{i\eta_*/s_0}$ (Braaten and Hammer, Sec.~8.10,
-Eqs.~(361)--(363)~\cite{bh}).
-
-\emph{In the trimers.} At unitarity every trimer energy is turned by the same angle in the complex plane, so every state
-gets the same relative width, $\Gamma/E \to 2\tan(2\eta_*/s_0)$. The solver accepts a complex $B_*$, returns a complex $H$, and
-follows each state in the complex plane: with $\eta_* = 0.15$ every state has the same phase, and the ratio of
-neighbouring states is still the real number $\lambda_0^{-2}$, to $4\times10^{-10}$.
-
-\emph{In experiment.} The same $\eta_*$ is what sets the width of the loss peak at $a_-$ in three-body recombination;
-experiments quote it as $\eta_-$. The solver's
-recombination rate, computed from the same equation with a source at zero energy, follows Petrov's analytic expression
-(as given by Braaten and Hammer) to $5\times10^{-4}$ without deep dimers and $1.3\times10^{-3}$ with them, and vanishes at
-$a\kappa = 0.31648\,\lambda_0^n$ (0.32 in Braaten and Hammer, Eq.~(232)).
-
-% ----------------------------------------------------------------------
-\subsection{A finite scattering length}
-
-To reach experiment one needs the trimers at finite $a$, where they are born and die. Keeping the $H$ fitted at
-unitarity and moving only $1/a$, each branch meets the three-atom threshold at $a_-$ and the atom-dimer threshold at
-$a_*$. For $a > 0$ the physics is in the small distance to the atom-dimer threshold, so the search is done directly in
-that distance and never subtracts two nearly equal numbers. Table~3 of the notes is reproduced to every printed digit (Table~\ref{tab:bench}).
-On the shallowest branch $a_-\kappa = -1.5076300$ and $a_*\kappa = 0.07076453$, against the universal $-1.50763$ and
-$0.0707645087$~\cite{bh}, Eq.~(200).
-
-% ----------------------------------------------------------------------
-\subsection{What the cutoff does, and checks}
-
-Every result above shows the same pattern: the state closest to the cutoff deviates most. A trimer of momentum $\kappa$
-is spread over $1/\kappa$, and cutting at $\Lambda$ acts like a short-range interaction of size $1/\Lambda$. So a single
-energy or threshold is off by order $\kappa/\Lambda$, and a ratio by $(\kappa/\Lambda)^2$; measured with $H$ refitted from
-$\Lambda = 100$ to 102400, the error of $\kappa a_-$ falls as $\Lambda^{-1.00}$ and that of $B_*/B_1$ as $\Lambda^{-2.00}$. The
-coefficient of the $1/\Lambda$ term swings and repeats with the period of $H$ (Fig.~\ref{fig:cycle}). The cutoff can also be
-removed by subtracting the kernel at a fixed energy~\cite{madeira21}; the shallow states then reach the tower to $10^{-10}$,
-and the subtraction energy plays the role the cutoff played for the deepest state.
-
-\begin{figure}[htbp]\centering
-  \includegraphics[width=0.6\textwidth]{figures/three_body_cutoff_cycle.pdf}
-  \caption{Over two periods of $\Lambda$: $H$ (top) and the error of $\kappa_*a_-$ times $\Lambda$ (bottom). The error is of
-  order $1/\Lambda$, with a coefficient that cycles with $H$.}
-  \label{fig:cycle}
-\end{figure}
-
-% ----------------------------------------------------------------------
-\subsection{Every checkable statement of the notes}
-\label{sec:bench}
-
-\texttt{test\_notes.py} recomputes 83 statements of the notes, from $s_0$ to Tables~1--3 and Fig.~7, each to half a unit of
-its last printed digit. All 83 are reproduced. With \texttt{-{}-julia} it recomputes sixteen of them in both languages,
-which agree to $10^{-12}$. Table~\ref{tab:bench} shows the main numbers; the full list is the output of the script.
-
-\begin{table}[htbp]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llll@{}}
-\toprule
-notes & quantity & notes & ours \\
-\midrule
-Eq.~(3.39) & $s_0$ & 1.006237825103 & 1.006237825103 \\
-Eq.~(3.52) & $\lambda_0^2$ & 515.035001385 & 515.035001385 \\
-Table~1 & $B_1/B_*$, $\Lambda = 100$ & $1.941416635\times10^{-3}$ & $1.9414166348\times10^{-3}$ \\
-Table~1 & $B_2/B_*$ & $3.769484100\times10^{-6}$ & $3.7694840997\times10^{-6}$ \\
-Table~1 & error of $n = 1$, $n = 2$ (\%) & 0.010248, 0.010268 & 0.0102481, 0.0102680 \\
-Sec.~6.1 & $B_0/B_1$, $\Lambda = 100$ and 400 & 515.087788, 515.037049 & 515.0877880, 515.0370489 \\
-Table~2 & error (\%), $n = 6$, $N = 240$, $p_{\min} = 10^{-9}$ & 0.173015 & 0.1730150 \\
-Table~2 & error (\%), $n = 10$, $N = 400$, $p_{\min} = 10^{-14}$ & 2.90299 & 2.902990 \\
-Table~2 & error (\%), $n = 10$, $N = 400$, $p_{\min} = 10^{-16}$ & 0.010271 & 0.0102711 \\
-Sec.~6.2 & states within 1\%, two grids & 6, 9 & 6, 9 \\
-Sec.~6.4 & $H$, $\Lambda = 100$ & 0.2296002617 & 0.229600261724 \\
-Sec.~7.5 & $H$, $\Lambda = 400$, $p_{\min} = 10^{-13}$ & $-1.8848984489$ & $-1.88489844889$ \\
-Table~3 & $B/B_*$, $n = 0$, $\gamma = -0.310003$ & 0.42635214 & 0.426352144 \\
-Table~3 & $B/B_*$, $n = 0$, $\gamma = +0.228287$ & 1.52240983 & 1.522409828 \\
-Table~3 & $B/B_*$, $n = 1$, $\gamma = -0.013640$ & $8.27428\times10^{-4}$ & $8.274280\times10^{-4}$ \\
-Table~3 & $B/B_*$, $n = 1$, $\gamma = +0.010363$ & $2.9915206\times10^{-3}$ & $2.99152062\times10^{-3}$ \\
-\bottomrule
-\end{tabular}
-\caption{The main numbers of the notes recomputed by \texttt{test\_notes.py} (83 of 83 reproduced).}
-\label{tab:bench}
-\end{table}
-
-% ======================================================================
-\section{Question for the meeting}
-The factor 2 in Braaten and Hammer's Eq.~(161) (Sec.~\ref{sec:size}): is the convention as read here?
+\input{../source/three_body}
 
 \begin{thebibliography}{99}
-\bibitem{madeira3b}
-  L.~Madeira, \emph{From the Three-Body Schr\"odinger Equation to an Efimov Trimer Solver}, notes (2026).
-\bibitem{bh}
-  E.~Braaten and H.-W.~Hammer, \emph{Universality in few-body systems with large scattering length},
-  Phys.\ Rep.\ \textbf{428}, 259 (2006), arXiv:cond-mat/0410417v3.
-\bibitem{madeira21}
-  L.~Madeira, T.~Frederico, S.~Gandolfi, L.~Tomio and M.~T.~Yamashita, \emph{Quantum Monte Carlo studies of a
-  trimer scaling function with microscopic two- and three-body interactions}, Phys.\ Rev.\ A \textbf{104},
-  033301 (2021).
+\threebodyrefs
 \end{thebibliography}
 \end{document}

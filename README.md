@@ -53,8 +53,9 @@ notebooks/3_three_body/      Efimov trimers, zero range, after Lucas Madeira's n
     stm.jl                   the same solver in Julia, function by function
     test_notes.py            every checkable statement of the notes (83);
                              --julia compares the two languages (16 more)
-    three_body.ipynb         the code walked through piece by piece, every
-                             figure of the three-body section
+    three_body.ipynb         the code walked through piece by piece
+    make_figures.py          every figure of the three-body chapter, and the
+                             numbers its text quotes
 
 notebooks/4_39K_potassium/   Efimov trimers in potassium-39, real two-body physics
     potassium.py             atoms, singlet and triplet potentials, spin channels
@@ -70,9 +71,9 @@ notebooks/4_39K_potassium/   Efimov trimers in potassium-39, real two-body physi
 theory_notes/
     Theory_and_Implementation.pdf every function and every constant explained;
                                   Part I two bodies, Part II three bodies
-    three_bodies/three_bodies.pdf the three-body report: the zero-range solver of the
-                                  notes and the tests of 12 November (source
-                                  three_bodies.tex; Fig. 7 drawn by make_figures.py)
+    three_bodies/three_bodies.pdf the three-body chapter on its own: from the
+                                  Schrodinger equation to the solver, every test
+                                  (text in source/three_body.tex)
 ```
 
 Each notebook needs only the `.py` file sitting next to it, or nothing at all.
